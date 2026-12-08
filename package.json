@@ -1,0 +1,37 @@
+{
+  "name": "stagebank",
+  "version": "0.0.1",
+  "description": "LocalStack for stablecoin neobanks. Test any payment flow without moving real money.",
+  "type": "module",
+  "bin": {
+    "stagebank": "src/cli.js"
+  },
+  "files": [
+    "src",
+    "public"
+  ],
+  "scripts": {
+    "start": "node src/cli.js up",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chakravartiavinit/StageBank.git"
+  },
+  "keywords": [
+    "payments",
+    "stablecoin",
+    "testing",
+    "mcp",
+    "kyc",
+    "neobank"
+  ],
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

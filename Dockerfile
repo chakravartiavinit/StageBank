@@ -1,0 +1,22 @@
+FROM node:24-slim
+
+WORKDIR /app
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=4810 \
+    STAGEBANK_DATA=/data
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+COPY src ./src
+COPY public ./public
+
+RUN mkdir -p /data && chown node:node /data
+USER node
+VOLUME /data
+EXPOSE 4810
+
+HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://localhost:4810/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["node", "src/cli.js", "up"]

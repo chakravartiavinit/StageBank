@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagebank</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#f2f4f7);--mute:light-dark(#5b6470,#a2abb6);--rule:light-dark(#e3e6ea,#262b33);--panel:light-dark(#f6f7f9,#151a21);--accent:#00a05a;--bad:#e6261f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;padding:18px max(4vw,16px);border-bottom:1px solid var(--rule)}
+header h1{margin:0;font-size:22px;letter-spacing:-.01em}
+header span{color:var(--mute);font-size:14px}
+#status{margin-left:auto;font-size:13px;font-weight:600}
+main{display:grid;grid-template-columns:280px minmax(0,1fr) minmax(0,420px);gap:20px;padding:20px max(4vw,16px)}
+section h2{font-size:15px;margin:0 0 10px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px}
+.session{padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.session b{display:block}
+.session small,.muted{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--rule)}
+td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr.ev{cursor:pointer}tr.ev:hover,tr.sel{background:var(--panel)}
+.kind{font-size:12px;font-weight:700;padding:1px 7px;border-radius:4px;background:var(--rule)}
+.invalid{color:var(--bad);font-weight:600}
+pre{margin:0;font-size:12.5px;line-height:1.5;overflow:auto;max-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}
+form{display:grid;gap:8px;margin-bottom:12px}
+label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+select,button{font:inherit;padding:7px 9px;border-radius:7px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+button{background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.scroll{overflow-x:auto}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Stagebank</h1>
+  <span>Local test sessions for payment flows</span>
+  <span id="status">Connecting…</span>
+</header>
+<main>
+  <section>
+    <h2>Sessions</h2>
+    <div id="sessions" class="panel"><span class="muted">No sessions yet. Connect an agent to /mcp.</span></div>
+  </section>
+  <section>
+    <h2>Live events</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Time</th><th>Kind</th><th>Name</th><th>Session</th><th>Summary</th></tr></thead>
+      <tbody id="events"><tr><td colspan="5" class="muted">Waiting for the first event.</td></tr></tbody>
+    </table></div>
+  </section>
+  <section>
+    <h2>Playground</h2>
+    <div class="panel">
+      <form id="gen">
+        <label for="city">City<select id="city"><option value="">Any</option></select></label>
+        <label for="invalid">Case<select id="invalid"><option value="">Valid persona</option></select></label>
+        <button type="submit">Generate persona</button>
+      </form>
+      <pre id="detail" class="muted">Pick an event or generate a persona to see it here.</pre>
+    </div>
+  </section>
+</main>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const events = [];
+
+for (const c of ['Mumbai', 'Pune', 'Bengaluru', 'Delhi', 'Chennai', 'Hyderabad', 'Kolkata']) $('city').append(new Option(c, c));
+for (const c of ['dob_under_18', 'pincode_city_mismatch', 'phone_wrong_length', 'pan_bad_format', 'email_no_tld']) $('invalid').append(new Option(c.replaceAll('_', ' '), c));
+
+function summary(ev) {
+  const out = JSON.parse(ev.output ?? 'null');
+  if (ev.name === 'persona' && out) return `${out.name.full}, ${out.address.city} ${out.address.pincode}${out.expect === 'invalid' ? ' · invalid: ' + out.invalid_case : ''}`;
+  if (ev.kind === 'session') return JSON.parse(ev.input ?? 'null')?.name ?? 'client';
+  return '';
+}
+
+function renderEvents() {
+  $('events').replaceChildren(...events.map((ev) => {
+    const tr = el('tr', null, 'ev');
+    const text = summary(ev);
+    tr.append(el('td', new Date(ev.ts).toLocaleTimeString()), el('td'), el('td', ev.name), el('td', ev.session_id ? ev.session_id.slice(0, 8) : 'dashboard', 'muted'), el('td', text, text.includes('invalid') ? 'invalid' : ''));
+    tr.children[1].append(el('span', ev.kind, 'kind'));
+    tr.onclick = () => {
+      document.querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel'));
+      tr.classList.add('sel');
+      $('detail').className = '';
+      $('detail').textContent = JSON.stringify({ ...ev, input: JSON.parse(ev.input), output: JSON.parse(ev.output) }, null, 2);
+    };
+    return tr;
+  }));
+}
+
+async function loadSessions() {
+  const list = await (await fetch('/api/sessions')).json();
+  if (!list.length) return;
+  $('sessions').replaceChildren(...list.map((s) => {
+    const d = el('div', null, 'session');
+    d.append(el('b', s.client ?? 'Unknown client'), el('small', `${new Date(s.started_at).toLocaleString()} · ${s.events} events · ${s.id.slice(0, 8)}`));
+    return d;
+  }));
+}
+
+events.push(...(await (await fetch('/api/events')).json()));
+if (events.length) renderEvents();
+loadSessions();
+
+const stream = new EventSource('/events');
+stream.onopen = () => { $('status').textContent = 'Live'; $('status').style.color = 'var(--accent)'; };
+stream.onerror = () => { $('status').textContent = 'Disconnected, retrying…'; $('status').style.color = 'var(--bad)'; };
+stream.onmessage = (m) => {
+  events.unshift(JSON.parse(m.data));
+  events.length = Math.min(events.length, 500);
+  renderEvents();
+  loadSessions();
+};
+
+$('gen').onsubmit = async (e) => {
+  e.preventDefault();
+  const body = {};
+  if ($('city').value) body.city = $('city').value;
+  if ($('invalid').value) body.invalid = $('invalid').value;
+  const res = await fetch('/api/persona', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  $('detail').className = '';
+  $('detail').textContent = JSON.stringify(await res.json(), null, 2);
+};
+</script>
+</body>
+</html>
