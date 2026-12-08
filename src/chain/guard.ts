@@ -5,9 +5,9 @@ import { getNetwork, rpcUrl, RefusedError, type Network } from './networks.ts';
 
 const TIMEOUT_MS = 15_000;
 
-/** Plain JSON-RPC 2.0 call. `fetchFn` is injectable for tests. */
-export async function jsonRpc<T>(url: string, method: string, params: unknown[] = [], fetchFn: typeof fetch = fetch): Promise<T> {
-  const res = await fetchFn(url, {
+/** Plain JSON-RPC 2.0 call. */
+export async function jsonRpc<T>(url: string, method: string, params: unknown[] = []): Promise<T> {
+  const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
@@ -21,11 +21,11 @@ export async function jsonRpc<T>(url: string, method: string, params: unknown[] 
 }
 
 /** Throws RefusedError unless the RPC behind `url` is the testnet the registry expects for `network`. */
-export async function assertTestnet(network: Network | string, url?: string, fetchFn: typeof fetch = fetch): Promise<void> {
+export async function assertTestnet(network: Network | string, url?: string): Promise<void> {
   const n = typeof network === 'string' ? getNetwork(network) : network;
   const endpoint = url ?? rpcUrl(n);
   if (n.chain === 'evm') {
-    const hex = await jsonRpc<string>(endpoint, 'eth_chainId', [], fetchFn).catch(rethrowUnreachable(n));
+    const hex = await jsonRpc<string>(endpoint, 'eth_chainId').catch(rethrowUnreachable(n));
     const got = Number.parseInt(hex, 16);
     if (got !== n.chainId) {
       throw new RefusedError(
@@ -33,7 +33,7 @@ export async function assertTestnet(network: Network | string, url?: string, fet
       );
     }
   } else {
-    const hash = await jsonRpc<string>(endpoint, 'getGenesisHash', [], fetchFn).catch(rethrowUnreachable(n));
+    const hash = await jsonRpc<string>(endpoint, 'getGenesisHash').catch(rethrowUnreachable(n));
     if (hash !== n.genesisHash) {
       throw new RefusedError(
         `Refused: the ${n.rpc.env} RPC reports genesis hash ${hash}, but ${n.id} is ${n.genesisHash}. StageBank only works on devnet; point the variable at a Solana devnet RPC.`,

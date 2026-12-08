@@ -13,7 +13,7 @@ const clientFor = (n: EvmNetwork, env: NodeJS.ProcessEnv) => {
     nativeCurrency: { name: n.native.symbol, symbol: n.native.symbol, decimals: n.native.decimals },
     rpcUrls: { default: { http: [url] } },
   });
-  return { url, chain, transport: http(url, { retryCount: 1, timeout: 20_000 }) };
+  return { chain, transport: http(url, { retryCount: 1, timeout: 20_000 }) };
 };
 
 export function checkAddress(address: string): `0x${string}` {
