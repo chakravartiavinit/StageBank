@@ -24,7 +24,7 @@ export function verhoeffCheckDigit(payload: string): number {
 export const verhoeffValid = (digits: string): boolean => verhoeffCheckDigit(digits.slice(0, -1)) === +digits.slice(-1);
 
 // GSTIN check character: mod-36 over the first 14 characters, weights 1 and 2 alternating.
-const GSTIN_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+export const GSTIN_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export function gstinCheckChar(first14: string): string {
   let sum = 0;
   [...first14].forEach((ch, i) => {

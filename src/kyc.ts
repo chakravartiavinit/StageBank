@@ -1,6 +1,6 @@
 // National ID numbers. Valid values follow every rule in the pack; each invalid case breaks exactly one.
 // Generated numbers are well formed, not reserved: a valid-looking PAN, Aadhaar or SSN may belong to a real person.
-import { gstinCheckChar, verhoeffCheckDigit } from './algo.ts';
+import { GSTIN_ALPHABET, gstinCheckChar, verhoeffCheckDigit } from './algo.ts';
 import { getPack, inPack, sourcesFor, usPack, type InIdsPack, type UsIdsPack } from './packs.ts';
 import { makeRng, randomSeed, type Rng } from './rng.ts';
 import { ToolError } from './tools/tool.ts';
@@ -38,7 +38,7 @@ export function makeAadhaar(r: Rng): string {
 export function makeGstin(r: Rng, pack: InIdsPack = inPack().ids): string {
   const states = Object.keys(pack.gstin.state_codes).filter((c) => c !== '97' && c !== '99');
   const entity = r.pick(['C', 'F', 'P', 'H', 'A', 'T']);
-  const body = r.pick(states) + makePan(r, { entity }) + r.pick([...'123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ']) + 'Z';
+  const body = r.pick(states) + makePan(r, { entity }) + r.pick([...GSTIN_ALPHABET.slice(1)]) + 'Z';
   return body + gstinCheckChar(body);
 }
 
@@ -74,8 +74,7 @@ function inKyc(r: Rng, type: KycType, invalid?: string): string {
         return body + gstinCheckChar(body);
       }
       if (invalid === 'gstin_bad_checksum') {
-        const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-        return g.slice(0, 14) + other(r, [...alphabet], g[14]);
+        return g.slice(0, 14) + other(r, [...GSTIN_ALPHABET], g[14]);
       }
       return g;
     }
