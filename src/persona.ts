@@ -16,14 +16,6 @@ export interface PersonaOptions {
   today?: Date;
 }
 
-export function personaCities(country: string): string[] {
-  return getPack(country).places.cities.map((c) => c.name);
-}
-
-export function personaInvalidCases(country: string) {
-  return getPack(country).people.invalid_cases;
-}
-
 function phoneFor(r: Rng, pack: InPack | UsPack, areaCode: string): string {
   const gen = pack.people.phone.generate;
   if (gen.kind === 'in_mobile') return `${pack.people.phone.prefix}${r.int(6, 9)}${r.digits(9)}`;
@@ -35,7 +27,7 @@ export function persona({ country = 'IN', city, seed, invalid, today = new Date(
   const cc = pack.country;
   const cities = pack.places.cities;
   const cityData = city ? cities.find((c) => c.name.toLowerCase() === city.toLowerCase()) : undefined;
-  if (city && !cityData) throw new ToolError(`Unknown city ${city} for ${cc}. Supported: ${personaCities(cc).join(', ')}`);
+  if (city && !cityData) throw new ToolError(`Unknown city ${city} for ${cc}. Supported: ${cities.map((c) => c.name).join(', ')}`);
   const cases = pack.people.invalid_cases;
   if (invalid && !cases[invalid]) throw new ToolError(`Unknown invalid case ${invalid} for ${cc}. Supported: ${Object.keys(cases).join(', ')}`);
 
