@@ -2,6 +2,7 @@
   "name": "stagebank",
   "version": "0.0.1",
   "description": "LocalStack for stablecoin neobanks. Test any payment flow without moving real money.",
+  "mcpName": "io.github.chakravartiavinit/stagebank",
   "type": "module",
   "bin": {
     "stagebank": "dist/cli.js"
@@ -46,5 +47,9 @@
   "devDependencies": {
     "@types/node": "^22.20.7",
     "typescript": "^7.0.2"
+  },
+  "homepage": "https://github.com/chakravartiavinit/StageBank#readme",
+  "bugs": {
+    "url": "https://github.com/chakravartiavinit/StageBank/issues"
   }
 }
