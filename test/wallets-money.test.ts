@@ -190,6 +190,11 @@ test('Solana faucet requests an airdrop from the RPC', async (t) => {
   assert.match(limited.done[0].detail, /airdrop limit reached.*faucet links/);
 });
 
-test('RPC URLs with embedded tokens are masked in errors', () => {
+test('RPC URLs with embedded tokens are masked in errors, tx hashes and explorer links are not', () => {
   assert.equal(maskSecrets('failed https://sepolia.base.org/v2/TOKEN123 now', [], {}), 'failed https://sepolia.base.org now');
+  const env = { STAGEBANK_RPC_BASE_SEPOLIA: 'https://user:pw@node.example/v2/SECRETTOKEN?x=1', [ENV.evmKey]: EVM_KEY };
+  const text = `timeout at https://user:pw@node.example/v2/SECRETTOKEN?x=1 key ${EVM_KEY.slice(2)}, tx ${TX}, see https://sepolia.basescan.org/tx/${TX}`;
+  const masked = maskSecrets(text, [], env);
+  assert.equal(masked, `timeout at https://***@node.example key ***, tx ${TX}, see https://sepolia.basescan.org/tx/${TX}`);
+  assert.equal(maskSecrets(`wallet key ${'ef'.repeat(32)}`, [`0x${'ef'.repeat(32)}`], {}), 'wallet key ***', 'keys of created wallets passed as extra are masked without the 0x too');
 });

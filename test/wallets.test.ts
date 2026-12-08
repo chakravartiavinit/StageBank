@@ -99,12 +99,13 @@ test('secrets are parsed from every accepted form and masked in messages', () =>
   const seed = Array.from({ length: 32 }, (_, i) => i + 1);
   assert.equal(parseSolanaKey(JSON.stringify(seed)).length, 32);
   assert.throws(() => parseSolanaKey('[1,2,3]'), /32 or 64 bytes/);
-  const env = { [ENV.evmKey]: EVM_KEY, [ENV.solanaKey]: JSON.stringify(seed), [ENV.circleKey]: 'TEST_API_KEY:abcdef0123456789' };
+  const env = { STAGEBANK_RPC_BASE_SEPOLIA: 'https://user:pw@node.example/v2/SECRETTOKEN?x=1', [ENV.evmKey]: EVM_KEY, [ENV.solanaKey]: JSON.stringify(seed), [ENV.circleKey]: 'TEST_API_KEY:abcdef0123456789' };
   const masked = maskSecrets(
-    `bad key ${EVM_KEY.slice(2)} and ${EVM_KEY}, array ${JSON.stringify(seed)}, circle TEST_API_KEY:abcdef0123456789, rpc https://user:pw@node.example/v2/SECRETTOKEN?x=1 and ${'0x' + 'cd'.repeat(32)}`,
+    `bad key ${EVM_KEY.slice(2)} and ${EVM_KEY}, array ${JSON.stringify(seed)}, circle TEST_API_KEY:abcdef0123456789, rpc https://user:pw@node.example/v2/SECRETTOKEN?x=1 and tx ${'0x' + 'cd'.repeat(32)}`,
     [],
     env,
   );
-  for (const leak of [EVM_KEY.slice(2), '[1,2,3,4', 'abcdef0123456789', 'SECRETTOKEN', 'user:pw', 'cdcdcdcd']) assert.ok(!masked.includes(leak), `${leak} leaked: ${masked}`);
+  for (const leak of [EVM_KEY.slice(2), '[1,2,3,4', 'abcdef0123456789', 'SECRETTOKEN', 'user:pw']) assert.ok(!masked.includes(leak), `${leak} leaked: ${masked}`);
   assert.match(masked, /https:\/\/\*\*\*@node\.example/);
+  assert.ok(masked.includes('0x' + 'cd'.repeat(32)), 'a transaction hash is not a secret');
 });

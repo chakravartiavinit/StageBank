@@ -1,5 +1,6 @@
 // Keys come from env only. This file reads them and scrubs them out of anything that leaves the process.
 import { getBase58Decoder, getBase58Encoder } from '@solana/kit';
+import { NETWORKS, rpcUrl } from './networks.ts';
 
 export const ENV = {
   evmKey: 'STAGEBANK_EVM_PRIVATE_KEY',
@@ -31,38 +32,50 @@ export function parseSolanaKey(raw: string): Uint8Array {
   return bytes;
 }
 
-/** Every secret value StageBank was given, in each form it might show up in an error message. */
-function knownSecrets(env: NodeJS.ProcessEnv): string[] {
-  const out = new Set<string>();
-  for (const name of Object.values(ENV)) {
-    const v = env[name]?.trim();
-    if (!v) continue;
-    out.add(v);
-    out.add(v.replace(/^0x/i, ''));
-    if (name === ENV.solanaKey) {
+/** A secret value and each form it might show up in within an error message. */
+function forms(value: string): string[] {
+  const out = [value, value.replace(/^0x/i, '')];
+  try {
+    // A Solana key may be given as base58 or as JSON bytes; an error can print either.
+    const b = parseSolanaKey(value);
+    out.push(getBase58Decoder().decode(b), JSON.stringify(Array.from(b)), Array.from(b).join(','));
+  } catch {
+    /* not a Solana key: the raw forms above are enough */
+  }
+  return out;
+}
+
+/** The RPC endpoints StageBank may call (registry defaults and env overrides). Providers put API keys in their path or userinfo. */
+function rpcEndpoints(env: NodeJS.ProcessEnv): URL[] {
+  const out: URL[] = [];
+  for (const n of Object.values(NETWORKS)) {
+    for (const raw of [n.rpc.default, rpcUrl(n, env)]) {
       try {
-        const b = parseSolanaKey(v);
-        out.add(getBase58Decoder().decode(b));
-        out.add(JSON.stringify(Array.from(b)));
-        out.add(Array.from(b).join(','));
+        out.push(new URL(raw));
       } catch {
-        /* not parseable: the raw value is already in the set */
+        /* an env override that is not a URL cannot appear as one in a message */
       }
     }
   }
-  return [...out].filter((s) => s.length >= 8);
+  return out;
 }
 
-/** Replace secrets in text: the exact env values, anything shaped like a private key, and the path or token part of URLs (RPC providers put API keys there). */
+/**
+ * Replace secrets in text: the exact env values (and the keys of wallets passed in `extra`) in every form they can take,
+ * plus the userinfo, path and query of the configured RPC URLs. Nothing is masked by shape, so a transaction hash or an
+ * explorer link survives: after a timed out or failed send it is the only way to learn whether money moved.
+ */
 export function maskSecrets(text: string, extra: string[] = [], env: NodeJS.ProcessEnv = process.env): string {
+  const endpoints = rpcEndpoints(env);
+  const secrets = new Set([...Object.values(ENV).map((name) => env[name]?.trim() ?? ''), ...extra].filter(Boolean).flatMap(forms));
+  for (const u of endpoints) for (const part of [u.username, u.password, ...u.pathname.split('/')]) secrets.add(part);
   let out = text;
-  for (const s of [...knownSecrets(env), ...extra.filter((x) => x.length >= 8)].sort((a, b) => b.length - a.length)) out = out.split(s).join(MASK);
-  return out
-    .replace(/\b0x[0-9a-fA-F]{64}\b/g, MASK)
-    .replace(/\[\s*(?:\d{1,3}\s*,\s*){31,}\d{1,3}\s*\]/g, MASK)
-    .replace(/\b(https?:\/\/)([^/\s"'<>)]*@)?([^/\s"'<>)?#]+)(?:[/?#][^\s"'<>)]*)?/g, (_m, scheme: string, userinfo: string | undefined, host: string) =>
-      `${scheme}${userinfo ? `${MASK}@` : ''}${host}`,
-    );
+  for (const s of [...secrets].filter((x) => x.length >= 8).sort((a, b) => b.length - a.length)) out = out.split(s).join(MASK);
+  const hosts = new Set(endpoints.map((u) => u.host.toLowerCase()));
+  // Userinfo goes from every URL; the path and query only from the RPC endpoints (explorer links stay readable).
+  return out.replace(/\b(https?:\/\/)([^/\s"'<>)]*@)?([^/\s"'<>)?#]+)([/?#][^\s"'<>)]*)?/g, (_m, scheme: string, userinfo: string | undefined, host: string, rest = '') =>
+    `${scheme}${userinfo ? `${MASK}@` : ''}${host}${hosts.has(host.toLowerCase()) ? '' : rest}`,
+  );
 }
 
 /** Readable text of a thrown value. Solana SDK errors hide the RPC's own message in `context`, so prefer that. */
