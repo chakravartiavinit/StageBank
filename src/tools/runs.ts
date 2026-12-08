@@ -1,12 +1,9 @@
-import { existsSync } from 'node:fs';
 import { z } from 'zod';
 import { defineTool, ToolError, type ToolContext } from './tool.ts';
+import { hostUrl, maskUrl } from '../net.ts';
 
-const MAX_BODY = 64 * 1024;
-const SECRET_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key|x-auth-token)$|secret|token|signature/i;
-
-// Inside a container, localhost is the container. Send to the host instead, as docs/PLAN.md describes.
-const inDocker = process.env.STAGEBANK_IN_DOCKER === '1' || existsSync('/.dockerenv');
+const MAX_BODY = 256 * 1024; // bytes of a response body that are read and kept
+const SECRET_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie)$|secret|token|signature|key|auth|password|session|credential/i;
 
 function needSession(ctx: ToolContext) {
   if (!ctx.sessionId) throw new ToolError('Runs belong to an MCP session. Call this tool from an MCP client.');
@@ -16,15 +13,40 @@ function needSession(ctx: ToolContext) {
 const maskHeaders = (h: Record<string, string> = {}) =>
   Object.fromEntries(Object.entries(h).map(([k, v]) => [k, SECRET_HEADER.test(k) ? '***' : v]));
 
-const clip = (text: string) => (text.length > MAX_BODY ? `${text.slice(0, MAX_BODY)}… [${text.length - MAX_BODY} more bytes]` : text);
-
-function parseBody(text: string) {
+// Read at most MAX_BODY bytes, so a huge response cannot fill the database or the dashboard.
+async function readBody(r: Response) {
+  const reader = r.body?.getReader();
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  let cut = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    size += value.length;
+    if (size > MAX_BODY) {
+      cut = true;
+      await reader.cancel();
+      break;
+    }
+  }
+  const text = Buffer.concat(chunks).subarray(0, MAX_BODY).toString('utf8');
+  if (cut) return `${text}… [cut at ${MAX_BODY} bytes]`;
   try {
     return JSON.parse(text);
   } catch {
-    return clip(text);
+    return text;
   }
 }
+
+type Step = { request: { url: string; headers?: Record<string, string> }; response?: { headers?: Record<string, string> } };
+/** Copy that is safe to store: secret headers and URL secrets masked, in both the request and the response. */
+const maskStep = <T extends Step>(s: T): T => ({
+  ...s,
+  request: { ...s.request, url: maskUrl(s.request.url), headers: maskHeaders(s.request.headers) },
+  ...(s.response ? { response: { ...s.response, headers: maskHeaders(s.response.headers) } } : {}),
+});
 
 const request = z.object({
   method: z.string().default('GET'),
@@ -66,8 +88,9 @@ export default [
     title: 'Record or execute an API step',
     description:
       "Record one call to the app under test as a step of the open run. Pass `request` only and Stagebank sends it and records the response (timeout 30 s). " +
-      'Pass `request` and `response` to record a call you already made. Secret headers are masked in the record but sent unchanged. ' +
-      'Set `expect_status` to mark the step failed when the status differs.',
+      'Pass `request` and `response` to record a call you already made. The result has the full response, so you can carry ids and tokens into the next step. ' +
+      'In the stored record (database and dashboard) secret headers and secret URL parameters are masked. Response bodies are kept up to 256 KB. ' +
+      'Set `expect_status` to mark the step failed when the status differs. Returns { step, ok, reason?, request, response: { status, headers, body }, duration_ms? }.',
     input: {
       name: z.string().min(1).describe('Step name, such as "create customer".'),
       request,
@@ -78,12 +101,7 @@ export default [
       expect_status: z.number().int().optional(),
     },
     async run({ name, request: req, response, expect_status }, ctx) {
-      let url = req.url;
-      let note: string | undefined;
-      if (inDocker && /^https?:\/\/(localhost|127\.0\.0\.1)([:/]|$)/.test(url)) {
-        url = url.replace(/\/\/(localhost|127\.0\.0\.1)/, '//host.docker.internal');
-        note = 'localhost was rewritten to host.docker.internal because Stagebank runs in Docker.';
-      }
+      const { url, note } = hostUrl(req.url);
       let res = response;
       let ms: number | undefined;
       if (!res) {
@@ -94,10 +112,10 @@ export default [
         try {
           r = await fetch(url, { method: req.method, headers, body, signal: AbortSignal.timeout(30_000), redirect: 'manual' });
         } catch (err) {
-          throw new ToolError(`Request to ${url} failed: ${(err as Error).cause ?? (err as Error).message}`);
+          throw new ToolError(`Request to ${maskUrl(url)} failed: ${(err as Error).cause ?? (err as Error).message}`);
         }
         ms = Math.round(performance.now() - started);
-        res = { status: r.status, headers: Object.fromEntries(r.headers), body: parseBody(await r.text()) };
+        res = { status: r.status, headers: Object.fromEntries(r.headers), body: await readBody(r) };
       }
       const ok = expect_status === undefined || res.status === expect_status;
       const step = {
@@ -105,13 +123,14 @@ export default [
         ok,
         ...(expect_status !== undefined && !ok ? { reason: `Expected status ${expect_status}, got ${res.status}` } : {}),
         ...(note ? { note } : {}),
-        request: { method: req.method, url, headers: maskHeaders(req.headers), body: req.body },
-        response: { status: res.status, headers: maskHeaders(res.headers), body: res.body },
+        request: { method: req.method, url, headers: req.headers ?? {}, body: req.body },
+        response: { status: res.status, headers: res.headers ?? {}, body: res.body },
         ...(ms !== undefined ? { duration_ms: ms } : {}),
       };
       return step;
     },
-    redact: (args) => ({ ...args, request: { ...args.request, headers: maskHeaders(args.request.headers) } }),
+    redact: maskStep,
+    redactOutput: maskStep,
   }),
   defineTool({
     name: 'finish_run',

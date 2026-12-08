@@ -50,9 +50,16 @@ test('a run files its steps, executes HTTP calls and masks secret headers', asyn
   assert.equal(step.response.status, 201);
   assert.equal(step.response.body.id, 'cus_1');
   assert.equal(gotAuth, 'Bearer sk_test_secret', 'the real header is sent');
-  assert.equal(step.request.headers.authorization, '***', 'the record masks it');
+  assert.equal(step.request.headers.authorization, 'Bearer sk_test_secret', 'the agent gets the real header back, to reuse it');
   assert.equal(step.ok, false);
   assert.match(step.reason, /Expected status 200, got 201/);
+
+  // A call the agent made itself: the response carries a session cookie, the URL a token.
+  await call('record_step', {
+    name: 'login',
+    request: { method: 'POST', url: `${targetUrl}/login?api_key=sk_url_secret&page=2` },
+    response: { status: 200, headers: { 'set-cookie': 'sid=cookie_secret', 'x-request-id': 'req_1' }, body: { ok: true } },
+  });
 
   const done = (await call('finish_run', { status: 'failed', summary: 'Customer API returns 201, docs say 200.' })).data;
   assert.equal(done.status, 'failed');
@@ -62,10 +69,12 @@ test('a run files its steps, executes HTTP calls and masks secret headers', asyn
   assert.equal(detail.session.name, 'INR pay-in');
   assert.equal(detail.runs.length, 1);
   const inRun = detail.events.filter((e: { run_id: number }) => e.run_id === run.id).map((e: { name: string }) => e.name);
-  assert.deepEqual(inRun.sort(), ['finish_run', 'persona', 'record_step', 'start_run']);
-  const stepEvent = detail.events.find((e: { name: string }) => e.name === 'record_step');
+  assert.deepEqual(inRun.sort(), ['finish_run', 'persona', 'record_step', 'record_step', 'start_run']);
+  const stepEvent = detail.events.find((e: { name: string; output: string }) => e.name === 'record_step' && e.output.includes('create customer'));
   assert.equal(stepEvent.ok, 0, 'a failed step is a failed event');
-  assert.doesNotMatch(JSON.stringify(detail), /sk_test_secret/, 'the secret never reaches the database');
+  const stored = JSON.stringify(detail);
+  for (const secret of ['sk_test_secret', 'sk_url_secret', 'cookie_secret']) assert.ok(!stored.includes(secret), `${secret} never reaches the database`);
+  assert.ok(stored.includes('req_1') && stored.includes('page=2'), 'harmless headers and parameters are kept');
   assert.equal(detail.entities[0].run_id, run.id);
 });
 
