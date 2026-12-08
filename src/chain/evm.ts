@@ -70,7 +70,7 @@ export async function fund(n: EvmNetwork, to: string, amount: bigint, env: NodeJ
   const cost = gas * (fees.maxFeePerGas ?? fees.gasPrice ?? 0n);
   if (gasBalance < cost) {
     throw new Error(
-      `The funder wallet ${account.address} has ${formatAmount(gasBalance, n.native.decimals)} ${n.native.symbol} on ${n.id} but needs about ${formatAmount(cost, n.native.decimals)} for gas. Send it some test ${n.native.symbol} from a faucet (see the faucet tool).`,
+      `The funder wallet ${account.address} has ${formatAmount(gasBalance, n.native.decimals)} ${n.native.symbol} on ${n.id} but needs about ${formatAmount(cost, n.native.decimals)} ${n.native.symbol} for gas. Send it some test ${n.native.symbol} from a faucet (see the faucet tool).`,
     );
   }
   const hash = await wallet.writeContract({ ...request, gas });
