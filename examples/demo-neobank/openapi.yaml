@@ -1,0 +1,165 @@
+openapi: 3.1.0
+info:
+  title: Acme demo neobank
+  version: 1.0.0
+  description: >
+    Customers pay in INR by UPI or bank transfer and receive USDC. The payment partner calls
+    POST /webhooks/partner when a pay-in completes, signed with HMAC-SHA256 of the raw body in
+    the X-Partner-Signature header (secret whsec_demo_only).
+servers:
+  - url: http://localhost:4900
+paths:
+  /customers:
+    post:
+      operationId: createCustomer
+      summary: Create a customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [full_name, email, phone, date_of_birth, address]
+              properties:
+                full_name: { type: string }
+                email: { type: string, format: email }
+                phone: { type: string, example: '+919876543210' }
+                date_of_birth: { type: string, format: date, description: Customers must be 18 or older }
+                address: { $ref: '#/components/schemas/Address' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Customer' } } } }
+        '400': { description: Invalid customer }
+  /customers/{customer_id}/kyc:
+    post:
+      operationId: submitKyc
+      summary: Submit the customer's PAN
+      parameters:
+        - { name: customer_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pan]
+              properties:
+                pan: { type: string, description: Permanent Account Number }
+      responses:
+        '202': { description: Approved }
+        '422': { description: Invalid PAN }
+  /customers/{customer_id}/balance:
+    get:
+      operationId: getBalance
+      summary: USDC credited to the customer
+      parameters:
+        - { name: customer_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Balance
+          content: { application/json: { schema: { type: object, properties: { customer_id: { type: string }, usdc: { type: string } } } } }
+  /payin-accounts:
+    post:
+      operationId: createPayinAccount
+      summary: Register the account the customer pays from
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer_id, rail]
+              properties:
+                customer_id: { type: string, format: uuid }
+                rail: { type: string, enum: [upi, bank_transfer] }
+                payer_vpa: { type: string, description: UPI handle, when rail is upi }
+                bank_account:
+                  type: object
+                  properties:
+                    account_number: { type: string }
+                    ifsc: { type: string }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, properties: { id: { type: string, format: uuid } } } } } }
+        '422': { description: Invalid account }
+  /payins:
+    post:
+      operationId: createPayin
+      summary: Create a pay-in and get a USDC quote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer_id, payin_account_id, amount, destination]
+              properties:
+                customer_id: { type: string, format: uuid }
+                payin_account_id: { type: string, format: uuid }
+                amount: { type: string, example: '5000.00', description: INR }
+                destination:
+                  type: object
+                  required: [network, address]
+                  properties:
+                    network: { type: string, enum: [base-sepolia, solana-devnet] }
+                    address: { type: string, description: Wallet that receives the USDC }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Payin' } } } }
+  /payins/{payin_id}:
+    get:
+      operationId: getPayin
+      summary: Retrieve a pay-in
+      parameters:
+        - { name: payin_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Pay-in, content: { application/json: { schema: { $ref: '#/components/schemas/Payin' } } } }
+  /webhooks/partner:
+    post:
+      operationId: partnerWebhook
+      summary: Called by the payment partner when a pay-in completes
+      parameters:
+        - { name: X-Partner-Signature, in: header, required: true, schema: { type: string }, description: HMAC-SHA256 hex of the raw body }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, type, data]
+              properties:
+                id: { type: string, description: Event id. The partner retries with the same id. }
+                type: { type: string, enum: [payin.completed, payin.failed] }
+                data:
+                  type: object
+                  properties:
+                    payin_id: { type: string, format: uuid }
+                    amount: { type: string, description: INR the customer actually paid }
+      responses:
+        '200': { description: Acknowledged }
+        '401': { description: Bad signature }
+components:
+  schemas:
+    Address:
+      type: object
+      required: [line1, city, postal_code, country]
+      properties:
+        line1: { type: string }
+        line2: { type: string }
+        city: { type: string }
+        state: { type: string }
+        postal_code: { type: string }
+        country: { type: string, example: IN }
+    Customer:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, active] }
+    Payin:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [awaiting_payment, completed] }
+        quote:
+          type: object
+          properties:
+            amount_in: { type: string }
+            amount_out: { type: string }
+            rate: { type: string }
