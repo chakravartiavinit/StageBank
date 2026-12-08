@@ -1,14 +1,14 @@
 // Check a value against the same pack rules the generators use. Each check carries the rule id, so
 // "this value fails ifsc_format" matches the `invalid_case` that produced it.
 import { abaChecksumValid, gstinCheckChar, verhoeffValid } from './algo.ts';
-import { getPack, inPack, usPack, type InPack, type UsPack } from './packs.ts';
+import { getPack, type CountryCode, type InPack, type UsPack } from './packs.ts';
 import { ToolError } from './tools/tool.ts';
 
 export const KINDS = ['ifsc', 'upi', 'pan', 'aadhaar', 'gstin', 'pincode', 'aba', 'ssn', 'itin', 'ein', 'zip', 'phone', 'account_number'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** Kinds tied to one country. `phone` and `account_number` need a country (phone can be read from +91 or +1). */
-const KIND_COUNTRY: Partial<Record<Kind, 'IN' | 'US'>> = {
+const KIND_COUNTRY: Partial<Record<Kind, CountryCode>> = {
   ifsc: 'IN', upi: 'IN', pan: 'IN', aadhaar: 'IN', gstin: 'IN', pincode: 'IN',
   aba: 'US', ssn: 'US', itin: 'US', ein: 'US', zip: 'US',
 };
@@ -87,10 +87,10 @@ function pan(run: Run, v: string, pack: InPack) {
   if (type) run.info = { holder_type: type };
 }
 
-function aadhaar(run: Run, raw: string) {
+function aadhaar(run: Run, raw: string, pack: InPack) {
   const v = raw.replace(/\s/g, '');
   if (!run.add('aadhaar_format', /^\d{12}$/.test(v), 'Aadhaar must be exactly 12 digits')) return;
-  const ids = inPack().ids.aadhaar;
+  const ids = pack.ids.aadhaar;
   run.add('aadhaar_first_digit', +v[0] >= ids.first_digit_min && +v[0] <= ids.first_digit_max, `Aadhaar never starts with ${v[0]}`);
   run.add('aadhaar_checksum', verhoeffValid(v), 'The last digit is not the Verhoeff check digit of the first 11');
 }
@@ -130,10 +130,10 @@ function aba(run: Run, v: string, pack: UsPack) {
   else run.add('aba_assigned', true, undefined, 'Not in the bundled sample of banks, so only the format and checksum were checked');
 }
 
-function ssn(run: Run, v: string) {
+function ssn(run: Run, v: string, pack: UsPack) {
   if (!run.add('ssn_format', /^\d{3}-?\d{2}-?\d{4}$/.test(v), 'SSN must be 9 digits, written 123-45-6789')) return;
   const d = v.replace(/-/g, '');
-  const ids = usPack().ids.ssn;
+  const ids = pack.ids.ssn;
   run.add('ssn_area', !ids.never_issued_areas.includes(d.slice(0, 3)) && +d.slice(0, 3) <= ids.area_max, `Area number ${d.slice(0, 3)} is never issued`);
   run.add('ssn_group', d.slice(3, 5) !== ids.never_issued_group, 'Group number 00 is never issued');
   run.add('ssn_serial', d.slice(5) !== ids.never_issued_serial, 'Serial number 0000 is never issued');
@@ -167,6 +167,11 @@ function accountNumber(run: Run, v: string, pack: Pack) {
   run.add('account_number_length', ok, `Account number must be ${min_length} to ${max_length} digits`);
 }
 
+/** One checker per kind. Each takes the pack of its own country (phone and account_number work for both). */
+const HANDLERS: Record<Kind, (run: Run, v: string, pack: never) => void> = {
+  ifsc, upi, pan, aadhaar, gstin, pincode, aba, ssn, itin, ein, zip, phone, account_number: accountNumber,
+};
+
 export function validate({ kind, value, country }: { kind: string; value: string; country?: string }): ValidateResult {
   if (!(KINDS as readonly string[]).includes(kind)) throw new ToolError(`Unknown kind ${kind}. Supported: ${KINDS.join(', ')}`);
   const k = kind as Kind;
@@ -180,21 +185,7 @@ export function validate({ kind, value, country }: { kind: string; value: string
   const v = String(value).trim();
   const run = new Run(pack);
 
-  switch (k) {
-    case 'ifsc': ifsc(run, v, pack as InPack); break;
-    case 'upi': upi(run, v, pack as InPack); break;
-    case 'pan': pan(run, v, pack as InPack); break;
-    case 'aadhaar': aadhaar(run, v); break;
-    case 'gstin': gstin(run, v, pack as InPack); break;
-    case 'pincode': pincode(run, v, pack as InPack); break;
-    case 'aba': aba(run, v, pack as UsPack); break;
-    case 'ssn': ssn(run, v); break;
-    case 'itin': itin(run, v, pack as UsPack); break;
-    case 'ein': ein(run, v, pack as UsPack); break;
-    case 'zip': zip(run, v, pack as UsPack); break;
-    case 'phone': phone(run, v, pack); break;
-    case 'account_number': accountNumber(run, v, pack); break;
-  }
+  HANDLERS[k](run, v, pack as never);
   const valid = run.checks.every((c) => c.ok);
   return { kind: k, country: pack.country, value: v, valid, confirmed: valid && run.confirmed, checks: run.checks, ...(run.info ? { info: run.info } : {}) };
 }
