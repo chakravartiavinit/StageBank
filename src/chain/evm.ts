@@ -62,7 +62,7 @@ export async function fund(n: EvmNetwork, to: string, amount: bigint, env: NodeJ
     );
   }
   const account = privateKeyToAccount(parseEvmKey(raw));
-  return serialized(account.address, async () => {
+  return serialized(`${n.id}:${account.address}`, async () => {
     await assertTestnet(n, rpcUrl(n, env));
     const { chain, transport } = clientFor(n, env);
     const pub = createPublicClient({ chain, transport });
