@@ -65,19 +65,24 @@ export async function balance(n: SolanaNetwork, owner: string, env: NodeJS.Proce
   return { usdcRaw: usdc, nativeRaw: native, usdc: formatAmount(usdc, n.usdc.decimals), native: formatAmount(native, n.native.decimals) };
 }
 
-async function confirm(n: SolanaNetwork, signature: Signature, env: NodeJS.ProcessEnv, timeoutMs = 60_000) {
+/** True once the transaction is confirmed, false when it is still unconfirmed after `timeoutMs`. Throws when it failed on chain. */
+async function confirm(n: SolanaNetwork, signature: Signature, env: NodeJS.ProcessEnv, timeoutMs = 60_000): Promise<boolean> {
   const rpc = rpcFor(n, env);
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
     const [status] = (await rpc.getSignatureStatuses([signature]).send()).value;
-    if (status?.err) throw new Error(`Transaction ${signature} failed on chain: ${JSON.stringify(status.err)}`);
-    if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) return;
+    if (status?.err) throw new Error(`Transaction ${signature} failed on chain: ${JSON.stringify(status.err)}. See ${txUrl(n, signature)}`);
+    if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) return true;
     await sleep(1_000);
   }
-  throw new Error(`Transaction ${signature} was sent but not confirmed within ${timeoutMs / 1000}s. Check ${txUrl(n, signature)}`);
+  return false;
 }
 
-export async function fund(n: SolanaNetwork, to: string, amount: bigint, env: NodeJS.ProcessEnv = process.env) {
+/**
+ * Send USDC from the funding wallet in the environment.
+ * A transaction that is not confirmed within the wait comes back as `pending` with its signature, never as an error.
+ */
+export async function fund(n: SolanaNetwork, to: string, amount: bigint, env: NodeJS.ProcessEnv = process.env, opts: { confirmTimeoutMs?: number } = {}) {
   const recipient = checkAddress(to);
   const raw = env[ENV.solanaKey]?.trim();
   if (!raw) {
@@ -133,8 +138,14 @@ export async function fund(n: SolanaNetwork, to: string, amount: bigint, env: No
   const signed = await signTransactionMessageWithSigners(message);
   const signature = getSignatureFromTransaction(signed);
   await rpc.sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: 'base64', preflightCommitment: 'confirmed' }).send();
-  await confirm(n, signature, env);
-  return { tx_hash: signature as string, explorer_url: txUrl(n, signature), from: signer.address as string, created_token_account: !destinationInfo };
+  const confirmed = await confirm(n, signature, env, opts.confirmTimeoutMs);
+  return {
+    status: confirmed ? ('confirmed' as const) : ('pending' as const),
+    tx_hash: signature as string,
+    explorer_url: txUrl(n, signature),
+    from: signer.address as string,
+    created_token_account: !destinationInfo,
+  };
 }
 
 /** Ask the cluster for a SOL airdrop. The public devnet RPC faucet is often closed or rate limited, so failures are expected. */
@@ -143,7 +154,7 @@ export async function airdrop(n: SolanaNetwork, to: string, sol: number, env: No
   await assertTestnet(n, rpcUrl(n, env));
   // Plain JSON-RPC so the faucet's own explanation reaches the caller (the public devnet faucet answers HTTP 410 when closed).
   const signature = await jsonRpc<Signature>(rpcUrl(n, env), 'requestAirdrop', [who, Math.round(sol * 1e9)]);
-  await confirm(n, signature, env);
+  if (!(await confirm(n, signature, env))) throw new Error(`Airdrop ${signature} was requested but not confirmed within 60s. Check ${txUrl(n, signature)}`);
   return { tx_hash: signature as string, explorer_url: txUrl(n, signature) };
 }
 

@@ -7,6 +7,7 @@ import { startServer } from '../src/server.ts';
 import { ENV, maskSecrets, parseEvmKey, parseSolanaKey } from '../src/chain/secrets.ts';
 import { NETWORKS } from '../src/chain/networks.ts';
 import { keyFilePath } from '../src/chain/keystore.ts';
+import { baseRpc, TX } from './helpers/base-rpc.ts';
 import { hex, mockRpc, uint256, type MockRpc } from './helpers/mock-rpc.ts';
 
 const BASE_ID = hex(84532);
@@ -91,6 +92,16 @@ test('unknown and mainnet network names are refused by the tools', async (t) => 
     const r = await call('balance', { network, address: ADDR });
     assert.equal(r.status, 400, network);
   }
+});
+
+test('a reverted fund keeps its transaction hash in the error the caller sees', async (t) => {
+  const rpc = await baseRpc({ usdc: 5_000_000n, eth: 10n ** 18n });
+  t.after(() => rpc.close());
+  const { call } = await setup(t, { base: rpc }, { [ENV.evmKey]: EVM_KEY });
+  rpc.set('eth_getTransactionReceipt', { transactionHash: TX, blockHash: TX, blockNumber: '0x11', status: '0x0', gasUsed: '0x1', cumulativeGasUsed: '0x1', effectiveGasPrice: '0x1', from: ADDR, to: ADDR, logs: [], logsBloom: `0x${'0'.repeat(512)}`, transactionIndex: '0x0', type: '0x2', contractAddress: null });
+  const reverted = await call('fund', { network: 'base-sepolia', to: ADDR, amount: '1' });
+  assert.equal(reverted.status, 400);
+  assert.ok(JSON.stringify(reverted.body).includes(TX), 'the reverted transfer hash is in the error');
 });
 
 test('secrets are parsed from every accepted form and masked in messages', () => {

@@ -107,14 +107,15 @@ export default [
     description:
       'Send testnet USDC to an address from the team\'s own test wallet. The wallet key comes from the environment only: STAGEBANK_EVM_PRIVATE_KEY (base-sepolia, ethereum-sepolia) or STAGEBANK_SOLANA_PRIVATE_KEY (solana-devnet, base58 or JSON byte array). ' +
       'On Solana the recipient USDC account is created when missing (the funder pays the rent). Refuses any RPC that is not the expected testnet. ' +
-      'If the funding wallet lacks USDC or gas the error says what to top up; the faucet tool can help. For a customer-facing deposit address create a wallet with wallet_create and fund it here.',
+      'If the funding wallet lacks USDC or gas the error says what to top up; the faucet tool can help. For a customer-facing deposit address create a wallet with wallet_create and fund it here. ' +
+      'If the transaction is not confirmed in time the answer has status "pending" with the tx_hash: check that hash (balance or the explorer link) before sending again, because the transfer may still go through.',
     input: { network, to: z.string().describe('Recipient address: 0x... on EVM networks, the wallet (owner) address on Solana, not its token account.'), amount },
     async run(args, ctx) {
       const n = net(args.network);
       const raw = usdcAmount(args.amount);
       const sent = await guarded(() => (n.chain === 'evm' ? evm.fund(n, args.to, raw) : solana.fund(n, args.to, raw)));
       const out = { network: n.id, ...sent, amount: formatAmount(raw, n.usdc.decimals), to: args.to };
-      chainEvent(ctx, 'fund', { network: n.id, to: args.to, amount: out.amount }, { tx_hash: out.tx_hash, explorer_url: out.explorer_url, from: out.from });
+      chainEvent(ctx, 'fund', { network: n.id, to: args.to, amount: out.amount }, { status: out.status, tx_hash: out.tx_hash, explorer_url: out.explorer_url, from: out.from });
       return out;
     },
   }),

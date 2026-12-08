@@ -6,7 +6,7 @@ import * as solana from '../src/chain/solana.ts';
 import { waitForDeposit } from '../src/chain/deposit.ts';
 import { faucet } from '../src/chain/faucet.ts';
 import { NETWORKS } from '../src/chain/networks.ts';
-import { ENV, maskSecrets } from '../src/chain/secrets.ts';
+import { ENV, maskSecrets, safeMessage } from '../src/chain/secrets.ts';
 import { ADDR, baseRpc, TX } from './helpers/base-rpc.ts';
 import { hex, mockRpc, uint256, type MockRpc } from './helpers/mock-rpc.ts';
 
@@ -45,6 +45,7 @@ test('EVM fund sends a USDC transfer and reports hash and explorer link', async 
   const rpc = await baseRpc({ usdc: 5_000_000n, eth: 10n ** 18n });
   t.after(() => rpc.close());
   const out = await evm.fund(BASE, ADDR, 2_500_000n, { STAGEBANK_RPC_BASE_SEPOLIA: rpc.url, [ENV.evmKey]: EVM_KEY });
+  assert.equal(out.status, 'confirmed');
   assert.equal(out.tx_hash, TX);
   assert.equal(out.explorer_url, `https://sepolia.basescan.org/tx/${TX}`);
   assert.match(out.from, /^0x[0-9a-fA-F]{40}$/);
@@ -197,4 +198,32 @@ test('RPC URLs with embedded tokens are masked in errors, tx hashes and explorer
   const masked = maskSecrets(text, [], env);
   assert.equal(masked, `timeout at https://***@node.example key ***, tx ${TX}, see https://sepolia.basescan.org/tx/${TX}`);
   assert.equal(maskSecrets(`wallet key ${'ef'.repeat(32)}`, [`0x${'ef'.repeat(32)}`], {}), 'wallet key ***', 'keys of created wallets passed as extra are masked without the 0x too');
+});
+
+test('EVM fund that is not mined in time answers pending with the hash instead of failing', async (t) => {
+  const rpc = await baseRpc({ usdc: 5_000_000n, eth: 10n ** 18n });
+  t.after(() => rpc.close());
+  rpc.set('eth_getTransactionReceipt', null);
+  const out = await evm.fund(BASE, ADDR, 1_000_000n, { STAGEBANK_RPC_BASE_SEPOLIA: rpc.url, [ENV.evmKey]: EVM_KEY }, { receiptTimeoutMs: 300 });
+  assert.equal(out.status, 'pending');
+  assert.equal(out.tx_hash, TX);
+  assert.equal(out.explorer_url, `https://sepolia.basescan.org/tx/${TX}`);
+  assert.equal(rpc.calls.filter((c) => c === 'eth_sendRawTransaction').length, 1);
+});
+
+test('EVM fund that reverts throws with the hash, and the hash survives masking', async (t) => {
+  const rpc = await baseRpc({ usdc: 5_000_000n, eth: 10n ** 18n });
+  t.after(() => rpc.close());
+  rpc.set('eth_getTransactionReceipt', (): unknown => ({ transactionHash: TX, blockHash: TX, blockNumber: '0x11', status: '0x0', gasUsed: '0xea60', cumulativeGasUsed: '0xea60', effectiveGasPrice: '0x3b9aca00', from: ADDR, to: BASE.usdc.address, logs: [], logsBloom: `0x${'0'.repeat(512)}`, transactionIndex: '0x0', type: '0x2', contractAddress: null }));
+  const env = { STAGEBANK_RPC_BASE_SEPOLIA: rpc.url, [ENV.evmKey]: EVM_KEY };
+  await assert.rejects(evm.fund(BASE, ADDR, 1_000_000n, env), (e: Error) => e.message.includes(TX) && safeMessage(e, [], env).includes(`https://sepolia.basescan.org/tx/${TX}`));
+});
+
+test('Solana fund that is not confirmed in time answers pending with the signature', async (t) => {
+  const rpc = await solRpc({ funderUsdc: 9_000_000n, lamports: 1_000_000_000n, destinationExists: true });
+  t.after(() => rpc.close());
+  rpc.set('getSignatureStatuses', { context: { slot: 1 }, value: [null] });
+  const out = await solana.fund(SOL, RECIPIENT, 1_000_000n, solEnv(rpc), { confirmTimeoutMs: 50 });
+  assert.equal(out.status, 'pending');
+  assert.match(out.explorer_url, /explorer\.solana\.com\/tx\//);
 });

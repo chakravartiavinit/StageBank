@@ -38,7 +38,12 @@ export async function balance(n: EvmNetwork, address: string, env: NodeJS.Proces
   return { usdcRaw: usdc, nativeRaw: native, usdc: formatAmount(usdc, n.usdc.decimals), native: formatAmount(native, n.native.decimals) };
 }
 
-export async function fund(n: EvmNetwork, to: string, amount: bigint, env: NodeJS.ProcessEnv = process.env) {
+/**
+ * Send USDC from the funding wallet in the environment.
+ * A transfer that is not mined within the wait comes back as `pending` with its hash, never as an error: the caller must
+ * not send again before checking that hash. A transfer that reverted throws with the hash.
+ */
+export async function fund(n: EvmNetwork, to: string, amount: bigint, env: NodeJS.ProcessEnv = process.env, opts: { receiptTimeoutMs?: number } = {}) {
   const recipient = checkAddress(to);
   const raw = env[ENV.evmKey]?.trim();
   if (!raw) {
@@ -74,9 +79,12 @@ export async function fund(n: EvmNetwork, to: string, amount: bigint, env: NodeJ
     );
   }
   const hash = await wallet.writeContract({ ...request, gas });
-  const receipt = await pub.waitForTransactionReceipt({ hash, timeout: 90_000 });
-  if (receipt.status !== 'success') throw new Error(`The transfer was mined but reverted. See ${txUrl(n, hash)}`);
-  return { tx_hash: hash as string, explorer_url: txUrl(n, hash), from: account.address as string };
+  const sent = { tx_hash: hash as string, explorer_url: txUrl(n, hash), from: account.address as string };
+  // A timeout and an RPC blip after the send leave the same doubt: report the hash instead of failing.
+  const receipt = await pub.waitForTransactionReceipt({ hash, timeout: opts.receiptTimeoutMs ?? 90_000 }).catch(() => undefined);
+  if (!receipt) return { status: 'pending' as const, ...sent };
+  if (receipt.status !== 'success') throw new Error(`The transfer ${hash} was mined but reverted. See ${sent.explorer_url}`);
+  return { status: 'confirmed' as const, ...sent };
 }
 
 const transferEvent = parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 value)');
