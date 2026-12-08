@@ -1,50 +1,79 @@
 # Stagebank
 
-**LocalStack for stablecoin neobanks.** Test any payment flow (pay-in, payout, on-ramp, off-ramp, KYC, cards) on your own machine without moving real money.
+**LocalStack for stablecoin neobanks.** Test pay-ins, payouts, on-ramps and off-ramps on your own machine, driven by your AI agent, without moving real money.
 
-Point your AI agent at Stagebank's MCP server and tell it what to test. The agent reads your APIs, and Stagebank supplies what the flow needs: realistic customers, KYC data, bank details that pass each country's rules, testnet stablecoins, webhooks in your partner's format and checks on the outcome. Every action is recorded and shown on a local dashboard.
+[![CI](https://github.com/chakravartiavinit/StageBank/actions/workflows/ci.yml/badge.svg)](https://github.com/chakravartiavinit/StageBank/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-> **Status: phase 0, an early skeleton.** One tool exists today (`persona`, India). See [docs/PLAN.md](docs/PLAN.md) for the full scope and build order.
+Tell your agent *"Test my INR pay-in flow with Stagebank. Cover the happy path and failures."* The agent reads your API, and Stagebank supplies what the flow needs:
+
+- **Customers whose fields agree**: a pincode that belongs to its city, a ZIP that belongs to its state, an adult date of birth. Plus invalid variants, each with the reason it should fail.
+- **KYC IDs with correct check digits**: PAN, Aadhaar, GSTIN, SSN, ITIN, EIN.
+- **Bank details that pass real lookups**: real IFSC codes, UPI handles and ABA routing numbers, with synthetic account numbers.
+- **Testnet USDC** on Base Sepolia, Ethereum Sepolia and Solana devnet: new wallets, funding from your test wallet, deposit watching.
+- **A record of everything**: each session, run, API call and generated value on a local dashboard.
+
+Stagebank runs only on your machine and sends no telemetry.
+
+> **Status: phase 1, early.** Webhook packs, `race` and `assert` come next. See the [plan](docs/PLAN.md).
 
 ## Quick start
 
-**Docker**
+> The npm package and Docker image are published with the first release. Until then, run from source: `git clone`, `npm install`, `npm start`.
 
 ```bash
-docker build -t stagebank .
-docker run -d --name stagebank -p 127.0.0.1:4810:4810 -v stagebank-data:/data stagebank
+npx stagebank up
 ```
 
-**From source** (Node 22.13 or later)
+Or with Docker:
 
 ```bash
-npm install
-npm start
+docker run -d --name stagebank -p 127.0.0.1:4810:4810 -v stagebank-data:/data \
+  --add-host=host.docker.internal:host-gateway ghcr.io/chakravartiavinit/stagebank
 ```
 
-Then:
+Then connect your agent and open the dashboard at http://localhost:4810.
 
-```bash
-# Connect Claude Code (any MCP client that supports HTTP works)
-claude mcp add --transport http stagebank http://localhost:4810/mcp
-
-# Open the dashboard
-open http://localhost:4810
-```
-
-Ask your agent: *"Use Stagebank to generate three Indian customers in Pune, plus one that should fail because the pincode doesn't match the city."* Each call appears live on the dashboard under the agent's session.
-
-## What works today
-
-| Piece | Details |
+| Client | How to connect |
 |---|---|
-| MCP server | Streamable HTTP at `/mcp`, one session per client connection |
-| `persona` tool | Indian customer with matching name, email, phone, DOB, PAN and an address whose pincode belongs to its city. Seeded, so the same seed returns the same person. `invalid` breaks one field on purpose: `dob_under_18`, `pincode_city_mismatch`, `phone_wrong_length`, `pan_bad_format`, `email_no_tld` |
-| Recorder | Every session and tool call is stored in SQLite (`$STAGEBANK_DATA/stagebank.db`) |
-| Dashboard | Sessions, a live event feed and a persona playground at `/` |
-| REST API | `GET /health`, `GET /api/sessions`, `GET /api/events`, `POST /api/persona` |
+| Claude Code | `claude mcp add --transport http stagebank http://localhost:4810/mcp` |
+| Cursor, VS Code, Windsurf | Add an HTTP MCP server with URL `http://localhost:4810/mcp` |
+| Claude Desktop and other stdio-only clients | Command `npx`, arguments `-y stagebank mcp` |
 
-All generated data is synthetic and marked `test: true`. Emails use `example.com`, which is reserved and never reaches a real inbox.
+`stagebank mcp` uses the running server, or starts one in the same process, so the dashboard works in every setup.
+
+## Try it on a buggy demo app
+
+[`examples/demo-neobank`](examples/demo-neobank) is a small pay-in API with five planted bugs: a duplicate webhook that credits twice, an unsigned webhook that is accepted, an underpaid pay-in credited in full, a minor onboarded and a bad PAN accepted. Run it next to Stagebank and ask your agent to find them.
+
+## Tools
+
+| Group | Tool | What it does |
+|---|---|---|
+| Understand | `describe_flow` | Reads an OpenAPI 3 or Swagger 2 spec (path, URL or inline) and proposes the call order, the ids carried between calls and the webhooks. With no spec, returns the building blocks and a test recipe. |
+| | `map_fields` | Proposes a generator for each request field, with a confidence and the reason. |
+| Generate | `persona` | A customer for IN or US: name, email, phone, date of birth, address, PAN or SSN. |
+| | `kyc_ids` | PAN, Aadhaar, GSTIN (IN) or SSN, ITIN, EIN (US). |
+| | `bank` | IN bank account (IFSC) or UPI handle; US ACH or wire (ABA routing number). |
+| | `cases` | A mixed batch: valid items plus one item for each invalid case. |
+| | `validate` | Checks a value against each rule and names the rule that fails. |
+| Wallets and money | `wallet_create` | A new testnet wallet. Its key stays in the data folder. |
+| | `balance` | USDC and gas balance. |
+| | `fund` | Sends testnet USDC from your funding wallet. |
+| | `faucet` | Gets testnet tokens, or gives the faucet links and steps. |
+| | `wait_for_deposit` | Waits until a USDC deposit arrives. |
+| Record | `name_session`, `start_run`, `record_step`, `finish_run` | Group the test into runs. `record_step` calls your API and stores the request and response, with secret headers masked. |
+
+Every generated value has `test: true`, `expect: "valid"` or `"invalid"`, the `reason` when invalid, and `sources`: the rules it follows, each with a link and the date it was checked. The same `seed` gives the same value.
+
+All tools are also on the REST API at `POST /api/tools/<name>`, and in the dashboard playground.
+
+## Data you can trust
+
+- **Real where it must be real.** IFSC codes, ABA routing numbers, UPI handles, pincodes and ZIP codes are real, and were checked against public directories: the Razorpay IFSC dataset, the Federal Reserve FedACH and Fedwire directories, and postal code lookups.
+- **Synthetic where it must be fake.** Names, account numbers and ID numbers are generated. Emails use `example.com`, US phone numbers use the reserved 555-01xx range. A generated ID number can still match a real person's by chance, so never use one outside testing.
+- **Invalid on purpose, one rule at a time.** Each invalid case breaks one rule and says which.
+- **Packs are data.** Rules live in [`packs/`](packs) as JSON with a source per rule, so you can check them, and add a country without writing much code.
 
 ## Configuration
 
@@ -52,14 +81,38 @@ All generated data is synthetic and marked `test: true`. Emails use `example.com
 |---|---|---|
 | `PORT` | `4810` | Port to listen on |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Interface to bind |
-| `STAGEBANK_DATA` | `./.stagebank` (`/data` in Docker) | Folder for the SQLite database |
-| `STAGEBANK_ALLOWED_HOSTS` | `localhost`, `127.0.0.1` on the listening port | Comma-separated `Host` headers to accept. Set this if you map Docker to a different host port, for example `localhost:5000` |
+| `STAGEBANK_DATA` | `./.stagebank` (`/data` in Docker) | Folder for the SQLite database and `keys.json` |
+| `STAGEBANK_ALLOWED_HOSTS` | `localhost`, `127.0.0.1` on the listening port | Comma-separated `Host` headers to accept. Set it if you map Docker to another host port, for example `localhost:5000` |
+| `STAGEBANK_URL` | `http://127.0.0.1:$PORT` | Server that `stagebank mcp` connects to |
+| `STAGEBANK_EVM_PRIVATE_KEY` | not set | Funding wallet for `fund` on Base Sepolia and Ethereum Sepolia. Hex, `0x` optional |
+| `STAGEBANK_SOLANA_PRIVATE_KEY` | not set | Funding wallet for `fund` on Solana devnet. Base58, or a JSON byte array |
+| `STAGEBANK_RPC_BASE_SEPOLIA` | `https://sepolia.base.org` | RPC endpoint |
+| `STAGEBANK_RPC_ETHEREUM_SEPOLIA` | `https://ethereum-sepolia-rpc.publicnode.com` | RPC endpoint |
+| `STAGEBANK_RPC_SOLANA_DEVNET` | `https://api.devnet.solana.com` | RPC endpoint |
+| `STAGEBANK_CIRCLE_API_KEY` | not set | Lets `faucet` request USDC from Circle's faucet API |
 
-Stagebank answers only requests addressed to an allowed host, which blocks DNS-rebinding attacks from web pages. Keep it bound to `127.0.0.1` unless you add authentication.
+To fund wallets, create a throwaway test wallet, get testnet USDC for it at https://faucet.circle.com and gas from a network faucet, and set its key in an `.env` file. `wallet_create` keeps the keys of the wallets it creates in `$STAGEBANK_DATA/keys.json` (mode 0600).
+
+## Safety
+
+- **Testnet only.** Before every read or send, Stagebank checks the RPC's chain id or genesis hash and refuses mainnet.
+- **Local only.** It binds to `127.0.0.1` and answers only requests for an allowed host from no other web origin, which blocks DNS rebinding and cross-site requests.
+- **Secrets stay in the environment.** Keys are never written to the database, never shown on the dashboard and are masked in errors and recorded requests.
+
+See [SECURITY.md](SECURITY.md) to report a problem.
+
+## Docs
+
+- [Plan and roadmap](docs/PLAN.md)
+- [Money bugs checklist](docs/money-bugs.md): bugs that lose money in stablecoin apps, and how to test each one
+- [Contributing](CONTRIBUTING.md): add a country, a rail or a tool
 
 ## Development
 
 ```bash
+npm install
+npm run dev        # restarts on change
+npm run typecheck
 npm test
 ```
 
