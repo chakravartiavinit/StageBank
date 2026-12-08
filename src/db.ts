@@ -71,7 +71,14 @@ export function openDb(dir: string) {
   db.exec('PRAGMA journal_mode = WAL');
   const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
   for (let v = version; v < MIGRATIONS.length; v++) {
-    db.exec(`BEGIN; ${MIGRATIONS[v]} PRAGMA user_version = ${v + 1}; COMMIT;`);
+    db.exec('BEGIN');
+    try {
+      db.exec(`${MIGRATIONS[v]} PRAGMA user_version = ${v + 1};`);
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
   }
 
   const q = {
