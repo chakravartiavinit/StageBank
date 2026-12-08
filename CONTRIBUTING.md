@@ -6,7 +6,8 @@ Thank you for helping. Stagebank is useful only when its data is correct, so mos
 
 | Contribution | Where | Good first issue? |
 |---|---|---|
-| A country pack (names, addresses, phone and ID rules) | `packs/<country>/` | Yes |
+| More data for a country (bank codes, cities, names) | `packs/<country>/` | Yes |
+| A new country (names, addresses, phone and ID rules) | `packs/<country>/`, its schema in `src/packs.ts` and generator code | Ask first |
 | A bank rail (IBAN, sort code, CLABE, PIX...) | `packs/<country>/` plus a checksum in `src/` if the rail has one | Yes |
 | A fix to a wrong rule | the pack file that holds it | Yes |
 | A partner webhook pack | `packs/partners/` (phase 2) | Ask first |
@@ -27,7 +28,7 @@ Requirements: Node.js 22.18 or later. Docker is optional.
 
 ```bash
 npm install
-npm run dev        # server with reload, http://localhost:4810
+npm run dev        # server with reload, http://localhost:4810, data in ~/.stagebank
 npm run typecheck
 npm test
 ```

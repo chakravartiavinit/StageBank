@@ -66,14 +66,14 @@ Then connect your agent and open the dashboard at http://localhost:4810.
 
 Every generated value has `test: true`, `expect: "valid"` or `"invalid"`, the `reason` when invalid, and `sources`: the rules it follows, each with a link and the date it was checked. The same `seed` gives the same value.
 
-All tools are also on the REST API at `POST /api/tools/<name>`, and in the dashboard playground.
+All tools are also on the REST API at `POST /api/tools/<name>` (send a JSON body with `content-type: application/json`), and in the dashboard playground.
 
 ## Data you can trust
 
 - **Real where it must be real.** IFSC codes, ABA routing numbers, UPI handles, pincodes and ZIP codes are real, and were checked against public directories: the Razorpay IFSC dataset, the Federal Reserve FedACH and Fedwire directories, and postal code lookups.
 - **Synthetic where it must be fake.** Names, account numbers and ID numbers are generated. Emails use `example.com`, US phone numbers use the reserved 555-01xx range. A generated ID number can still match a real person's by chance, so never use one outside testing.
 - **Invalid on purpose, one rule at a time.** Each invalid case breaks one rule and says which.
-- **Packs are data.** Rules live in [`packs/`](packs) as JSON with a source per rule, so you can check them, and add a country without writing much code.
+- **Packs are data.** Rules live in [`packs/`](packs) as JSON with a source per rule, so anyone can check them. Adding bank codes, cities or names to a country is a data-only change; a new country also needs its schema and generator code (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Configuration
 
@@ -81,8 +81,8 @@ All tools are also on the REST API at `POST /api/tools/<name>`, and in the dashb
 |---|---|---|
 | `PORT` | `4810` | Port to listen on |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Interface to bind |
-| `STAGEBANK_DATA` | `./.stagebank` (`/data` in Docker) | Folder for the SQLite database and `keys.json` |
-| `STAGEBANK_ALLOWED_HOSTS` | `localhost`, `127.0.0.1` on the listening port | Comma-separated `Host` headers to accept. Set it if you map Docker to another host port, for example `localhost:5000` |
+| `STAGEBANK_DATA` | `~/.stagebank` (`/data` in Docker) | Folder for the SQLite database and `keys.json`. Created owner-only, with a `.gitignore` |
+| `STAGEBANK_ALLOWED_HOSTS` | not set | Extra `Host` headers to accept, comma-separated. `localhost` and `127.0.0.1` on the listening port are always accepted. Set it if you map Docker to another host port, for example `localhost:5000` |
 | `STAGEBANK_URL` | `http://127.0.0.1:$PORT` | Server that `stagebank mcp` connects to |
 | `STAGEBANK_EVM_PRIVATE_KEY` | not set | Funding wallet for `fund` on Base Sepolia and Ethereum Sepolia. Hex, `0x` optional |
 | `STAGEBANK_SOLANA_PRIVATE_KEY` | not set | Funding wallet for `fund` on Solana devnet. Base58, or a JSON byte array |
@@ -96,8 +96,8 @@ To fund wallets, create a throwaway test wallet, get testnet USDC for it at http
 ## Safety
 
 - **Testnet only.** Before every read or send, Stagebank checks the RPC's chain id or genesis hash and refuses mainnet.
-- **Local only.** It binds to `127.0.0.1` and answers only requests for an allowed host from no other web origin, which blocks DNS rebinding and cross-site requests.
-- **Secrets stay in the environment.** Keys are never written to the database, never shown on the dashboard and are masked in errors and recorded requests.
+- **Local only.** It binds to `127.0.0.1`, answers only requests for an allowed host, refuses other web origins and needs JSON for tool calls. This blocks DNS rebinding and cross-site requests from web pages.
+- **Secrets stay in the environment.** Keys are never written to the database or shown on the dashboard. Recorded requests and responses mask secret headers, cookies and secret URL parameters.
 
 See [SECURITY.md](SECURITY.md) to report a problem.
 
