@@ -11,6 +11,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY src ./src
 COPY public ./public
+COPY packs ./packs
 
 RUN mkdir -p /data && chown node:node /data
 USER node
