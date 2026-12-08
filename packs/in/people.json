@@ -89,7 +89,7 @@
       "breaks": "phone_format"
     },
     "pan_bad_format": {
-      "reason": "PAN does not match AAAAA9999A",
+      "reason": "PAN has the letter O where a digit belongs, so it does not match AAAAA9999A (10 characters, so a length check alone accepts it)",
       "breaks": "pan_format"
     },
     "email_no_tld": {

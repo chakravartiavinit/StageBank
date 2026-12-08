@@ -92,7 +92,7 @@
   "invalid_cases": {
     "pan": {
       "pan_bad_format": {
-        "reason": "PAN is 9 characters; it must match AAAAA9999A",
+        "reason": "PAN has the letter O where a digit belongs; it must match AAAAA9999A (10 characters, so a length check alone accepts it)",
         "breaks": "pan_format"
       },
       "pan_bad_entity_type": {

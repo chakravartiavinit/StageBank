@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { startDemo, sign } from '../examples/demo-neobank/server.ts';
 import { proposeOrder } from '../src/flow.ts';
+import { kycIds } from '../src/kyc.ts';
 import { loadSpec } from '../src/spec.ts';
 
 // The demo app exists to be found buggy. If a refactor fixes a planted bug by accident, the demo stops working.
@@ -18,7 +19,8 @@ test('the demo neobank still has its planted bugs', async (t) => {
 
   const c = await post('/customers', { full_name: 'Test Minor', email: 'm@example.com', phone: '+919812345678', date_of_birth: minor, address });
   assert.equal(c.status, 201, 'bug 1: a minor is onboarded');
-  assert.equal((await post(`/customers/${c.body.id}/kyc`, { pan: 'ABCDE12345' })).status, 202, 'bug 2: a bad PAN format passes');
+  const badPan = kycIds({ country: 'IN', type: 'pan', seed: 4, invalid: 'pan_bad_format' }).value;
+  assert.equal((await post(`/customers/${c.body.id}/kyc`, { pan: badPan })).status, 202, 'bug 2: the generated bad-format PAN passes');
   assert.equal((await post('/payin-accounts', { customer_id: c.body.id, rail: 'upi', payer_vpa: 'bad handle' })).status, 422, 'UPI is validated');
 
   const acct = await post('/payin-accounts', { customer_id: c.body.id, rail: 'upi', payer_vpa: 'minor@okhdfcbank' });

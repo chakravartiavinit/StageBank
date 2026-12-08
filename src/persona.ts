@@ -5,6 +5,7 @@ import { makePan, makeSsn } from './kyc.ts';
 import { getPack, sourcesFor, type InPack, type UsPack } from './packs.ts';
 import { makeRng, randomSeed, type Rng } from './rng.ts';
 import { ToolError } from './tools/tool.ts';
+import { breakPanFormat } from './kyc.ts';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -96,7 +97,7 @@ export function persona({ country = 'IN', city, seed, invalid, today = new Date(
         p.phone = p.phone.slice(0, -1);
         break;
       case 'pan_bad_format':
-        p.ids.pan = p.ids.pan!.slice(0, 5) + p.ids.pan!.slice(6);
+        p.ids.pan = breakPanFormat(p.ids.pan!);
         break;
       case 'ssn_bad_format':
         p.ids.ssn = p.ids.ssn!.slice(0, -1);

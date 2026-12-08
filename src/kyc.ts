@@ -47,7 +47,7 @@ function inKyc(r: Rng, type: KycType, invalid?: string): string {
   switch (type) {
     case 'pan': {
       const pan = makePan(r);
-      if (invalid === 'pan_bad_format') return pan.slice(0, 5) + pan.slice(6); // 9 characters
+      if (invalid === 'pan_bad_format') return breakPanFormat(pan);
       if (invalid === 'pan_bad_entity_type') return pan.slice(0, 3) + r.pick(ids.pan.invalid_entity_letters) + pan.slice(4);
       return pan;
     }
@@ -166,3 +166,6 @@ export function kycIds({ country, type, seed, invalid }: KycOptions) {
     sources: sourcesFor(pack, KYC_RULES[t]),
   };
 }
+
+/** Letter O where the first digit belongs: still 10 characters, so only a real format check catches it (a common typo). */
+export const breakPanFormat = (pan: string) => `${pan.slice(0, 5)}O${pan.slice(6)}`;
