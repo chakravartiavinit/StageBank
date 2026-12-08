@@ -17,7 +17,7 @@ export default [
       'Same `seed` gives the same persona. Each result lists the rules it follows in `sources`. ' +
       'For a bank account or UPI ID that matches the customer, call `bank`; for more IDs call `kyc_ids`.',
     input: {
-      country: z.enum(COUNTRIES).default('IN').describe('ISO country code: IN or US.'),
+      country: z.enum(COUNTRIES).describe('ISO country code: IN or US.'),
       city: z.string().optional().describe('City for the address; its postal code belongs to it. IN: Mumbai, Pune, Bengaluru, Delhi, Chennai, Hyderabad, Kolkata and more. US: New York, Los Angeles, Chicago, Houston and more. An unknown city lists the choices.'),
       seed: z.number().int().optional().describe('Same seed gives the same persona. Omit for a random one.'),
       invalid: z.string().optional().describe('Break one field on purpose, for example dob_under_18 or email_no_tld. An unknown name lists the choices for the country.'),

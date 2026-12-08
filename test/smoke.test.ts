@@ -49,7 +49,7 @@ test('an MCP tool call is recorded under its session and visible to the dashboar
     const names = tools.map((t) => t.name);
     for (const n of ['persona', 'describe_flow', 'map_fields']) assert.ok(names.includes(n), `${n} is listed`);
 
-    const res = await client.callTool({ name: 'persona', arguments: { city: 'Mumbai', seed: 1 } });
+    const res = await client.callTool({ name: 'persona', arguments: { country: 'IN', city: 'Mumbai', seed: 1 } });
     const [content] = res.content as { text: string }[];
     assert.equal(JSON.parse(content.text).address.city, 'Mumbai');
 
@@ -64,9 +64,9 @@ test('an MCP tool call is recorded under its session and visible to the dashboar
     const detail = await getJson(`${app.url}/api/sessions/${call.session_id}`);
     assert.equal(detail.entities[0].kind, 'persona', 'generated data is saved as an entity');
 
-    const viaRest = await fetch(`${app.url}/api/tools/persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ city: 'Pune', seed: 1 }) });
+    const viaRest = await fetch(`${app.url}/api/tools/persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ country: 'IN', city: 'Pune', seed: 1 }) });
     assert.equal(((await viaRest.json()) as any).address.city, 'Pune');
-    const bad = await fetch(`${app.url}/api/tools/persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ city: 'Atlantis' }) });
+    const bad = await fetch(`${app.url}/api/tools/persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ country: 'IN', city: 'Atlantis' }) });
     assert.equal(bad.status, 400);
     const listed = await getJson(`${app.url}/api/tools`);
     assert.equal(listed[0].inputSchema.type, 'object');

@@ -39,7 +39,7 @@ test('a run files its steps, executes HTTP calls and masks secret headers', asyn
   const run = (await call('start_run', { flow: 'payin-inr-usdc', scenario: 'happy' })).data;
   assert.equal(run.status, 'running');
 
-  await call('persona', { seed: 1 });
+  await call('persona', { country: 'IN', seed: 1 });
   const step = (
     await call('record_step', {
       name: 'create customer',
@@ -87,7 +87,7 @@ test('requests from other web origins are refused', async (t) => {
     rmSync(dir, { recursive: true, force: true });
   });
   const post = (origin: string, type = 'application/json') =>
-    fetch(`${app.url}/api/tools/persona`, { method: 'POST', headers: { origin, 'content-type': type }, body: '{}' });
+    fetch(`${app.url}/api/tools/persona`, { method: 'POST', headers: { origin, 'content-type': type }, body: '{"country":"IN"}' });
   assert.equal((await post('https://evil.example')).status, 403);
   assert.equal((await post('http://localhost')).status, 403, 'a page on another localhost port is another origin');
   assert.equal((await post(app.url)).status, 200);

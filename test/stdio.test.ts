@@ -23,7 +23,7 @@ test('stagebank mcp forwards stdio calls to the running server', async (t) => {
   );
   const { tools } = await client.listTools();
   assert.ok(tools.some((tool) => tool.name === 'persona'));
-  const res = await client.callTool({ name: 'persona', arguments: { seed: 2, city: 'Delhi' } });
+  const res = await client.callTool({ name: 'persona', arguments: { country: 'IN', seed: 2, city: 'Delhi' } });
   const [content] = res.content as { text: string }[];
   assert.equal(JSON.parse(content.text).address.city, 'Delhi');
 
@@ -41,6 +41,6 @@ test('stagebank mcp starts its own server when none is running', async (t) => {
   // Port 0 picks a free port, and STAGEBANK_URL points at nothing, so the adapter starts a server.
   const env = { ...process.env, PORT: '0', STAGEBANK_URL: 'http://127.0.0.1:9', STAGEBANK_DATA: dir } as Record<string, string>;
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, 'mcp'], env, stderr: 'pipe' }));
-  const res = await client.callTool({ name: 'persona', arguments: { seed: 3 } });
+  const res = await client.callTool({ name: 'persona', arguments: { country: 'US', seed: 3 } });
   assert.equal(res.isError, undefined);
 });
