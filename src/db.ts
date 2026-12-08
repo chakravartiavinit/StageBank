@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Each entry upgrades the schema by one version (PRAGMA user_version). Append only; never edit a shipped entry.
@@ -59,8 +59,14 @@ export interface RunRow {
 const now = () => new Date().toISOString();
 
 // One SQLite file holds every session, run, event and entity. The server is the only writer.
-export function openDb(dir = process.env.STAGEBANK_DATA || '.stagebank') {
-  mkdirSync(dir, { recursive: true });
+export function openDb(dir: string) {
+  // The folder holds recorded requests and testnet wallet keys: owner-only, and never committed by accident.
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  try {
+    chmodSync(dir, 0o700);
+  } catch {} // a folder owned by another user keeps its mode
+  const ignore = join(dir, '.gitignore');
+  if (!existsSync(ignore)) writeFileSync(ignore, '*\n');
   const db = new DatabaseSync(join(dir, 'stagebank.db'));
   db.exec('PRAGMA journal_mode = WAL');
   const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;

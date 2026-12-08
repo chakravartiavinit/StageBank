@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
@@ -28,10 +30,15 @@ export interface ServerOptions {
   allowedHosts?: string[];
 }
 
+/** ~/.stagebank, so every client (HTTP, stdio, any working folder) shares one database and keys stay out of project folders. */
+export function defaultDataDir() {
+  return process.env.STAGEBANK_DATA || join(homedir(), '.stagebank');
+}
+
 export async function startServer({
   port = Number(process.env.PORT ?? 4810),
   host = process.env.HOST ?? '127.0.0.1',
-  dataDir = process.env.STAGEBANK_DATA || '.stagebank',
+  dataDir = defaultDataDir(),
   allowedHosts = process.env.STAGEBANK_ALLOWED_HOSTS?.split(',').map((h) => h.trim()),
 }: ServerOptions = {}) {
   const db = openDb(dataDir);
