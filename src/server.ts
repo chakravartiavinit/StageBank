@@ -57,14 +57,17 @@ export async function startServer({
       entity: (k, label, data) => entities.push([k, label, data]),
       record: (e) => record({ ...e, sessionId, runId }),
     };
+    const input = tool.redact ? tool.redact(args) : args;
     try {
       const output = await tool.run(args, ctx);
       // start_run opens a run and finish_run closes one; both calls belong to that run.
-      const row = record({ sessionId, runId: db.openRun(sessionId)?.id ?? runId, kind, name: tool.name, input: args, output });
+      // A tool reports a failed step or check with `ok: false` in its output.
+      const ok = (output as { ok?: unknown } | null)?.ok !== false;
+      const row = record({ sessionId, runId: db.openRun(sessionId)?.id ?? runId, kind, name: tool.name, input, output: tool.redactOutput ? tool.redactOutput(output) : output, ok });
       for (const [k, label, data] of entities) db.addEntity(row, k, label, data);
       return output;
     } catch (err) {
-      record({ sessionId, runId, kind, name: tool.name, input: args, output: { error: (err as Error).message }, ok: false });
+      record({ sessionId, runId, kind, name: tool.name, input, output: { error: (err as Error).message }, ok: false });
       throw err;
     }
   }

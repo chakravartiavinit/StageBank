@@ -23,6 +23,10 @@ export interface Tool<S extends z.ZodRawShape = z.ZodRawShape> {
   description: string;
   input: S;
   run(args: z.infer<z.ZodObject<S>>, ctx: ToolContext): unknown;
+  /** Copy of the arguments that is safe to store: mask secrets here. Defaults to the arguments as given. */
+  redact?(args: z.infer<z.ZodObject<S>>): unknown;
+  /** Copy of the output that is safe to store, such as a wallet without its private key. The caller still gets the full output. */
+  redactOutput?(output: any): unknown;
 }
 
 /** A wrong request from the caller (bad country, unknown network). Shown as-is; REST answers 400. */
