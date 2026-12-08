@@ -45,7 +45,8 @@ test('an MCP tool call is recorded under its session and visible to the dashboar
   try {
     await client.connect(new StreamableHTTPClientTransport(new URL(`${app.url}/mcp`)));
     const { tools } = await client.listTools();
-    assert.ok(tools.some((t) => t.name === 'persona'));
+    const names = tools.map((t) => t.name);
+    for (const n of ['persona', 'describe_flow', 'map_fields']) assert.ok(names.includes(n), `${n} is listed`);
 
     const res = await client.callTool({ name: 'persona', arguments: { city: 'Mumbai', seed: 1 } });
     const [content] = res.content as { text: string }[];
