@@ -33,6 +33,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--rule)}
 td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
 td.sum{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){td.sum{min-width:200px}}
 td:first-child,td:nth-child(2){white-space:nowrap}
 tr.ev{cursor:pointer}tr.ev:hover,tr.sel{background:var(--panel)}
 tr.group td{font-weight:700;background:var(--panel);font-size:13px}
@@ -106,8 +107,12 @@ function summary(ev) {
 }
 
 function showDetail(obj) {
-  $('detail').className = '';
-  $('detail').textContent = JSON.stringify(obj, null, 2);
+  const d = $('detail');
+  d.className = '';
+  d.textContent = JSON.stringify(obj, null, 2);
+  // In one-column layouts the pane sits below the lists; bring it into view so the click has visible feedback.
+  const r = d.getBoundingClientRect();
+  if (r.top > innerHeight || r.bottom < 0) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function eventRow(ev, withSession) {
