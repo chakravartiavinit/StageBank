@@ -64,9 +64,9 @@ test('an MCP tool call is recorded under its session and visible to the dashboar
     const detail = await getJson(`${app.url}/api/sessions/${call.session_id}`);
     assert.equal(detail.entities[0].kind, 'persona', 'generated data is saved as an entity');
 
-    const viaRest = await fetch(`${app.url}/api/tools/persona`, { method: 'POST', body: JSON.stringify({ city: 'Pune', seed: 1 }) });
+    const viaRest = await fetch(`${app.url}/api/tools/persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ city: 'Pune', seed: 1 }) });
     assert.equal(((await viaRest.json()) as any).address.city, 'Pune');
-    const bad = await fetch(`${app.url}/api/tools/persona`, { method: 'POST', body: JSON.stringify({ city: 'Atlantis' }) });
+    const bad = await fetch(`${app.url}/api/tools/persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ city: 'Atlantis' }) });
     assert.equal(bad.status, 400);
     const listed = await getJson(`${app.url}/api/tools`);
     assert.equal(listed[0].inputSchema.type, 'object');

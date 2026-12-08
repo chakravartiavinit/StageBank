@@ -21,7 +21,7 @@ test('generator tools work over REST, are recorded, and report caller mistakes a
   const dir = mkdtempSync(join(tmpdir(), 'stagebank-gen-'));
   const app = await startServer({ port: 0, dataDir: dir });
   const call = async (name: string, body: object) => {
-    const res = await fetch(`${app.url}/api/tools/${name}`, { method: 'POST', body: JSON.stringify(body) });
+    const res = await fetch(`${app.url}/api/tools/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     return { status: res.status, json: (await res.json()) as any };
   };
   try {

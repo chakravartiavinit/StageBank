@@ -145,6 +145,10 @@ export async function startServer({
       }
       const toolMatch = req.method === 'POST' && path.match(/^\/api\/tools\/(\w+)$/);
       if (toolMatch) {
+        // A web page can send text/plain without asking first, but not JSON. Requiring JSON closes cross-site calls.
+        if (!req.headers['content-type']?.startsWith('application/json')) {
+          return sendJson(res, 415, { error: 'Send the arguments as JSON with content-type: application/json' });
+        }
         const tool = byName.get(toolMatch[1]);
         if (!tool) return sendJson(res, 404, { error: `Unknown tool ${toolMatch[1]}` });
         const parsed = z.object(tool.input).strict().safeParse(body ?? {});

@@ -85,8 +85,10 @@ test('requests from other web origins are refused', async (t) => {
     await app.close();
     rmSync(dir, { recursive: true, force: true });
   });
-  const post = (origin: string) =>
-    fetch(`${app.url}/api/tools/persona`, { method: 'POST', headers: { origin, 'content-type': 'text/plain' }, body: '{}' });
+  const post = (origin: string, type = 'application/json') =>
+    fetch(`${app.url}/api/tools/persona`, { method: 'POST', headers: { origin, 'content-type': type }, body: '{}' });
   assert.equal((await post('https://evil.example')).status, 403);
+  assert.equal((await post('http://localhost')).status, 403, 'a page on another localhost port is another origin');
   assert.equal((await post(app.url)).status, 200);
+  assert.equal((await post(app.url, 'text/plain')).status, 415, 'tool calls need JSON, which forces a CORS preflight');
 });
