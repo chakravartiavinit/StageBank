@@ -38,6 +38,16 @@ export async function balance(n: EvmNetwork, address: string, env: NodeJS.Proces
   return { usdcRaw: usdc, nativeRaw: native, usdc: formatAmount(usdc, n.usdc.decimals), native: formatAmount(native, n.native.decimals) };
 }
 
+/** Sends from one funder address run one after the other, so two parallel calls never pick the same nonce. */
+const sends = new Map<string, Promise<unknown>>();
+function serialized<T>(funder: string, job: () => Promise<T>): Promise<T> {
+  const run = (sends.get(funder) ?? Promise.resolve()).then(job, job);
+  const tail = run.catch(() => undefined);
+  sends.set(funder, tail);
+  void tail.then(() => sends.get(funder) === tail && sends.delete(funder));
+  return run;
+}
+
 /**
  * Send USDC from the funding wallet in the environment.
  * A transfer that is not mined within the wait comes back as `pending` with its hash, never as an error: the caller must
@@ -52,39 +62,41 @@ export async function fund(n: EvmNetwork, to: string, amount: bigint, env: NodeJ
     );
   }
   const account = privateKeyToAccount(parseEvmKey(raw));
-  await assertTestnet(n, rpcUrl(n, env));
-  const { chain, transport } = clientFor(n, env);
-  const pub = createPublicClient({ chain, transport });
-  const wallet = createWalletClient({ account, chain, transport });
-  const usdc = n.usdc.address as `0x${string}`;
+  return serialized(account.address, async () => {
+    await assertTestnet(n, rpcUrl(n, env));
+    const { chain, transport } = clientFor(n, env);
+    const pub = createPublicClient({ chain, transport });
+    const wallet = createWalletClient({ account, chain, transport });
+    const usdc = n.usdc.address as `0x${string}`;
 
-  const have = await pub.readContract({ address: usdc, abi: erc20Abi, functionName: 'balanceOf', args: [account.address] });
-  if (have < amount) {
-    throw new Error(
-      `The funder wallet ${account.address} has ${formatAmount(have, n.usdc.decimals)} USDC on ${n.id} but ${formatAmount(amount, n.usdc.decimals)} is needed. Get test USDC for it at https://faucet.circle.com (pick ${n.name}).`,
-    );
-  }
-  const request = { address: usdc, abi: erc20Abi, functionName: 'transfer', args: [recipient, amount], account } as const;
-  const [gas, fees, gasBalance] = await Promise.all([
-    pub.estimateContractGas(request).catch((e: Error) => {
-      throw new Error(`The USDC transfer would fail on ${n.id}: ${e.message.split('\n')[0]}`);
-    }),
-    pub.estimateFeesPerGas(),
-    pub.getBalance({ address: account.address }),
-  ]);
-  const cost = gas * (fees.maxFeePerGas ?? fees.gasPrice ?? 0n);
-  if (gasBalance < cost) {
-    throw new Error(
-      `The funder wallet ${account.address} has ${formatAmount(gasBalance, n.native.decimals)} ${n.native.symbol} on ${n.id} but needs about ${formatAmount(cost, n.native.decimals)} ${n.native.symbol} for gas. Send it some test ${n.native.symbol} from a faucet (see the faucet tool).`,
-    );
-  }
-  const hash = await wallet.writeContract({ ...request, gas });
-  const sent = { tx_hash: hash as string, explorer_url: txUrl(n, hash), from: account.address as string };
-  // A timeout and an RPC blip after the send leave the same doubt: report the hash instead of failing.
-  const receipt = await pub.waitForTransactionReceipt({ hash, timeout: opts.receiptTimeoutMs ?? 90_000 }).catch(() => undefined);
-  if (!receipt) return { status: 'pending' as const, ...sent };
-  if (receipt.status !== 'success') throw new Error(`The transfer ${hash} was mined but reverted. See ${sent.explorer_url}`);
-  return { status: 'confirmed' as const, ...sent };
+    const have = await pub.readContract({ address: usdc, abi: erc20Abi, functionName: 'balanceOf', args: [account.address] });
+    if (have < amount) {
+      throw new Error(
+        `The funder wallet ${account.address} has ${formatAmount(have, n.usdc.decimals)} USDC on ${n.id} but ${formatAmount(amount, n.usdc.decimals)} is needed. Get test USDC for it at https://faucet.circle.com (pick ${n.name}).`,
+      );
+    }
+    const request = { address: usdc, abi: erc20Abi, functionName: 'transfer', args: [recipient, amount], account } as const;
+    const [gas, fees, gasBalance] = await Promise.all([
+      pub.estimateContractGas(request).catch((e: Error) => {
+        throw new Error(`The USDC transfer would fail on ${n.id}: ${e.message.split('\n')[0]}`);
+      }),
+      pub.estimateFeesPerGas(),
+      pub.getBalance({ address: account.address }),
+    ]);
+    const cost = gas * (fees.maxFeePerGas ?? fees.gasPrice ?? 0n);
+    if (gasBalance < cost) {
+      throw new Error(
+        `The funder wallet ${account.address} has ${formatAmount(gasBalance, n.native.decimals)} ${n.native.symbol} on ${n.id} but needs about ${formatAmount(cost, n.native.decimals)} ${n.native.symbol} for gas. Send it some test ${n.native.symbol} from a faucet (see the faucet tool).`,
+      );
+    }
+    const hash = await wallet.writeContract({ ...request, gas });
+    const sent = { tx_hash: hash as string, explorer_url: txUrl(n, hash), from: account.address as string };
+    // A timeout and an RPC blip after the send leave the same doubt: report the hash instead of failing.
+    const receipt = await pub.waitForTransactionReceipt({ hash, timeout: opts.receiptTimeoutMs ?? 90_000 }).catch(() => undefined);
+    if (!receipt) return { status: 'pending' as const, ...sent };
+    if (receipt.status !== 'success') throw new Error(`The transfer ${hash} was mined but reverted. See ${sent.explorer_url}`);
+    return { status: 'confirmed' as const, ...sent };
+  });
 }
 
 const transferEvent = parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 value)');

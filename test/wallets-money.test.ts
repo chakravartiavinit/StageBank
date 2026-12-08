@@ -219,6 +219,24 @@ test('EVM fund that reverts throws with the hash, and the hash survives masking'
   await assert.rejects(evm.fund(BASE, ADDR, 1_000_000n, env), (e: Error) => e.message.includes(TX) && safeMessage(e, [], env).includes(`https://sepolia.basescan.org/tx/${TX}`));
 });
 
+test('EVM funds from one funder are sent one at a time, so parallel calls cannot share a nonce', async (t) => {
+  const rpc = await baseRpc({ usdc: 5_000_000n, eth: 10n ** 18n });
+  t.after(() => rpc.close());
+  // A slow send makes overlapping calls collide.
+  let inFlight = 0;
+  let worst = 0;
+  rpc.set('eth_sendRawTransaction', async () => {
+    worst = Math.max(worst, ++inFlight);
+    await new Promise((r) => setTimeout(r, 40));
+    inFlight--;
+    return TX;
+  });
+  const env = { STAGEBANK_RPC_BASE_SEPOLIA: rpc.url, [ENV.evmKey]: EVM_KEY };
+  await Promise.all([evm.fund(BASE, ADDR, 1_000_000n, env), evm.fund(BASE, ADDR, 1_000_000n, env), evm.fund(BASE, ADDR, 1_000_000n, env)]);
+  assert.equal(rpc.calls.filter((c) => c === 'eth_sendRawTransaction').length, 3);
+  assert.equal(worst, 1, 'never two sends in flight at once');
+});
+
 test('Solana fund that is not confirmed in time answers pending with the signature', async (t) => {
   const rpc = await solRpc({ funderUsdc: 9_000_000n, lamports: 1_000_000_000n, destinationExists: true });
   t.after(() => rpc.close());
