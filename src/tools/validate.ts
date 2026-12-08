@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { COUNTRIES } from '../packs.ts';
 import { KINDS, validate } from '../validate.ts';
 import { defineTool } from './tool.ts';
 
@@ -15,7 +16,7 @@ export default [
     input: {
       kind: z.enum(KINDS).describe('What the value is. IN: ifsc, upi, pan, aadhaar, gstin, pincode. US: aba, ssn, itin, ein, zip. Either: phone, account_number.'),
       value: z.string().describe('The value to check, for example "HDFC0000001" or "123-45-6789".'),
-      country: z.enum(['IN', 'US']).optional().describe('IN or US. Needed for phone (unless it starts with +91 or +1) and account_number; ignored for other kinds, which belong to one country.'),
+      country: z.enum(COUNTRIES).optional().describe('IN or US. Needed for phone (unless it starts with +91 or +1) and account_number; ignored for other kinds, which belong to one country.'),
     },
     run(args) {
       return validate(args);

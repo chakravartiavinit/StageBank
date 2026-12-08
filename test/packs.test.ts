@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { abaChecksumValid, gstinCheckChar, verhoeffCheckDigit, verhoeffValid } from '../src/algo.ts';
-import { getPack, inPack, loadPack, packCountries, usPack } from '../src/packs.ts';
+import { COUNTRIES, getPack, inPack, loadPack, packCountries, usPack } from '../src/packs.ts';
+import { ToolError } from '../src/tools/tool.ts';
 
 test('every pack under packs/ loads and passes its schema and cross-checks', () => {
   const countries = packCountries();
@@ -28,6 +29,8 @@ test('every rule has a source, an https URL and a real past check date', () => {
 test('a country without a schema or folder fails with a clear message', () => {
   assert.throws(() => loadPack('FR'), /no schema for country FR/);
   assert.throws(() => getPack('FR'), /not supported yet. Supported: IN, US/);
+  assert.throws(() => getPack('FR'), ToolError, 'an unknown country is a caller mistake (REST 400), not a crash');
+  assert.deepEqual([...COUNTRIES], ['IN', 'US'], 'supported countries come from the schemas, not from folders under packs/');
 });
 
 test('real routing numbers pass the ABA checksum and unassigned ones are checksum-valid decoys', () => {

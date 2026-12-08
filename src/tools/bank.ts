@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { bank } from '../bank.ts';
+import { ALL_RAILS, bank } from '../bank.ts';
 import { COUNTRIES } from '../packs.ts';
 import { defineTool } from './tool.ts';
 
@@ -18,7 +18,7 @@ export default [
       'Details are not tied to a real account: no real money or person is behind them. Use `validate` to check any value.',
     input: {
       country: z.enum(COUNTRIES).describe('IN or US.'),
-      rail: z.enum(['account', 'upi', 'ach', 'wire']).describe('IN: account (bank transfer, IFSC) or upi. US: ach or wire.'),
+      rail: z.enum(ALL_RAILS).describe('IN: account (bank transfer, IFSC) or upi. US: ach or wire.'),
       seed: z.number().int().optional().describe('Same seed gives the same details. Omit for random ones.'),
       invalid: z.string().optional().describe('Name of the rule to break, for example ifsc_unknown_branch. An unknown name lists the choices for that rail.'),
     },

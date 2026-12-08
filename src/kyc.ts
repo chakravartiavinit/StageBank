@@ -6,7 +6,8 @@ import { makeRng, randomSeed, type Rng } from './rng.ts';
 import { ToolError } from './tools/tool.ts';
 
 export const KYC_TYPES = { IN: ['pan', 'aadhaar', 'gstin'], US: ['ssn', 'itin', 'ein'] } as const;
-export type KycType = 'pan' | 'aadhaar' | 'gstin' | 'ssn' | 'itin' | 'ein';
+export const ALL_KYC_TYPES = [...KYC_TYPES.IN, ...KYC_TYPES.US] as const;
+export type KycType = (typeof ALL_KYC_TYPES)[number];
 
 // Rule ids (from the pack) each type is checked against. They become `sources`.
 export const KYC_RULES: Record<KycType, string[]> = {

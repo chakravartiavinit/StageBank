@@ -123,6 +123,8 @@ const SCHEMAS = {
   US: { ids: UsIds, bank: UsBank },
 } as const;
 export type CountryCode = keyof typeof SCHEMAS;
+/** The countries StageBank supports: the ones with a schema above, not every folder that happens to sit under packs/. */
+export const COUNTRIES = Object.keys(SCHEMAS) as [CountryCode, ...CountryCode[]];
 
 export interface Pack<Ids, Bank> {
   country: CountryCode;
@@ -227,7 +229,7 @@ function crossCheck(c: CountryCode, pack: { people: PeoplePack; places: PlacesPa
 
 const cache = new Map<string, InPack | UsPack>();
 
-/** Countries that have a pack on disk, such as ['IN', 'US']. */
+/** Folders under packs/, such as ['IN', 'US']. The pack test checks that each one is a supported country that loads. */
 export function packCountries(): string[] {
   return readdirSync(PACKS_DIR, { withFileTypes: true })
     .filter((e) => e.isDirectory())
@@ -235,11 +237,9 @@ export function packCountries(): string[] {
     .sort();
 }
 
-export const COUNTRIES = packCountries() as [string, ...string[]];
-
 export function getPack(country: string): InPack | UsPack {
   const cc = country.toUpperCase();
-  if (!COUNTRIES.includes(cc)) throw new ToolError(`Country ${country} is not supported yet. Supported: ${COUNTRIES.join(', ')}`);
+  if (!(COUNTRIES as readonly string[]).includes(cc)) throw new ToolError(`Country ${country} is not supported yet. Supported: ${COUNTRIES.join(', ')}`);
   let pack = cache.get(cc);
   if (!pack) cache.set(cc, (pack = loadPack(cc)));
   return pack;

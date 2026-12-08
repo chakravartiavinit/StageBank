@@ -5,6 +5,7 @@ import { makeRng, randomSeed, type Rng } from './rng.ts';
 import { ToolError } from './tools/tool.ts';
 
 export const RAILS = { IN: ['account', 'upi'], US: ['ach', 'wire'] } as const;
+export const ALL_RAILS = [...RAILS.IN, ...RAILS.US] as const;
 
 const RAIL_RULES: Record<string, string[]> = {
   account: ['ifsc_format', 'ifsc_known_branch', 'account_number_length', 'account_length_bank'],

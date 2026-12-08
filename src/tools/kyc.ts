@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { kycIds } from '../kyc.ts';
+import { ALL_KYC_TYPES, kycIds } from '../kyc.ts';
 import { COUNTRIES } from '../packs.ts';
 import { defineTool } from './tool.ts';
 
@@ -16,7 +16,7 @@ export default [
       'Valid numbers are well formed but not reserved, so one may belong to a real person; they are for test systems only. Use `validate` to check any value.',
     input: {
       country: z.enum(COUNTRIES).describe('IN or US.'),
-      type: z.enum(['pan', 'aadhaar', 'gstin', 'ssn', 'itin', 'ein']).describe('IN: pan, aadhaar, gstin. US: ssn, itin, ein.'),
+      type: z.enum(ALL_KYC_TYPES).describe('IN: pan, aadhaar, gstin. US: ssn, itin, ein.'),
       seed: z.number().int().optional().describe('Same seed gives the same number. Omit for a random one.'),
       invalid: z.string().optional().describe('Name of the rule to break, for example aadhaar_bad_checksum. An unknown name lists the choices for that type.'),
     },

@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { ALL_RAILS } from '../bank.ts';
 import { cases, GENERATORS, MAX_COUNT } from '../cases.ts';
+import { ALL_KYC_TYPES } from '../kyc.ts';
 import { COUNTRIES } from '../packs.ts';
 import { defineTool } from './tool.ts';
 
@@ -14,8 +16,8 @@ export default [
     input: {
       generator: z.enum(GENERATORS).describe('persona, kyc_ids (needs `type`) or bank (needs `rail`).'),
       country: z.enum(COUNTRIES).describe('IN or US.'),
-      rail: z.enum(['account', 'upi', 'ach', 'wire']).optional().describe('For bank: IN account or upi; US ach or wire.'),
-      type: z.enum(['pan', 'aadhaar', 'gstin', 'ssn', 'itin', 'ein']).optional().describe('For kyc_ids: IN pan, aadhaar, gstin; US ssn, itin, ein.'),
+      rail: z.enum(ALL_RAILS).optional().describe('For bank: IN account or upi; US ach or wire.'),
+      type: z.enum(ALL_KYC_TYPES).optional().describe('For kyc_ids: IN pan, aadhaar, gstin; US ssn, itin, ein.'),
       count: z.number().int().min(0).max(MAX_COUNT).default(3).describe('How many valid items to include. Default 3.'),
       seed: z.number().int().optional().describe('Same seed gives the same batch. Omit for a random one.'),
     },
