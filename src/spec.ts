@@ -75,8 +75,6 @@ async function fetchText(original: string): Promise<string> {
     throw new ToolError(`Could not fetch the spec from ${url}: ${(err as Error).name === 'TimeoutError' ? `no answer in ${FETCH_TIMEOUT_MS / 1000}s` : (err as Error).message}`);
   }
   if (!res.ok) throw new ToolError(`Fetching ${url} answered HTTP ${res.status}.`);
-  const declared = Number(res.headers.get('content-length') ?? 0);
-  if (declared > MAX_BYTES) throw new ToolError(`The spec at ${url} is larger than ${MAX_BYTES / 1024 / 1024} MB.`);
   const chunks: Uint8Array[] = [];
   let total = 0;
   for await (const chunk of res.body ?? []) {
@@ -135,9 +133,9 @@ class Resolver {
   }
 
   /** Follow `$ref` chains. Returns undefined for external or broken refs (and records a warning). */
-  deref(node: any, stack: string[] = []): any {
+  deref(node: any): any {
     let cur = node;
-    const seen = [...stack];
+    const seen: string[] = [];
     while (cur && typeof cur === 'object' && typeof cur.$ref === 'string') {
       const ref: string = cur.$ref;
       if (!ref.startsWith('#/')) {
@@ -161,9 +159,9 @@ class Resolver {
   }
 
   /** Merge allOf and pick a usable shape from oneOf/anyOf. The result has no combinators left at the top. */
-  merge(schema: any, stack: string[] = [], level = 0): Obj {
+  merge(schema: any, level = 0): Obj {
     if (level > 10) return {}; // allOf/oneOf that refer to themselves
-    const s = this.deref(schema, stack);
+    const s = this.deref(schema);
     if (!s || typeof s !== 'object') return {};
     if (s.__recursive) return { type: 'object', __recursive: s.__recursive };
     const out: Obj = { ...s };
@@ -172,7 +170,7 @@ class Resolver {
     delete out.anyOf;
     if (Array.isArray(s.allOf)) {
       for (const part of s.allOf) {
-        const m = this.merge(part, stack, level + 1);
+        const m = this.merge(part, level + 1);
         out.properties = { ...(m.properties ?? {}), ...(out.properties ?? {}) };
         out.required = [...new Set([...(out.required ?? []), ...(m.required ?? [])])];
         for (const k of ['type', 'format', 'items', 'enum', 'example', 'description', '__optional']) if (out[k] === undefined && m[k] !== undefined) out[k] = m[k];
@@ -180,7 +178,7 @@ class Resolver {
     }
     const variants: any[] | undefined = s.oneOf ?? s.anyOf;
     if (Array.isArray(variants)) {
-      const merged = variants.map((v) => this.merge(v, stack, level + 1)).filter((v) => v.type !== 'null');
+      const merged = variants.map((v) => this.merge(v, level + 1)).filter((v) => v.type !== 'null');
       const objects = merged.filter((v) => v.properties);
       if (objects.length) {
         // Union of every variant's properties; none of them can be required.
@@ -312,21 +310,13 @@ function collectWebhooks(r: Resolver, source: 'webhooks' | 'callbacks', map: Obj
   for (const [name, rawItem] of Object.entries(map)) {
     const item = r.deref(rawItem);
     if (!item) continue;
-    if (source === 'callbacks') {
-      // callback: { name: { "{$request.body#/url}": { post: {...} } } }
-      for (const [expr, rawPath] of Object.entries(item as Obj)) {
-        const pathItem = r.deref(rawPath);
-        for (const m of METHODS) {
-          if (!pathItem?.[m]) continue;
-          const payload = payloadOf(r, pathItem[m]);
-          out.push({ name, source, parent, url: expr, method: m.toUpperCase(), summary: pathItem[m].summary, event_types: eventTypes(payload), payload });
-        }
-      }
-    } else {
+    // callback: { name: { "{$request.body#/url}": { post: {...} } } }; webhook: { name: { post: {...} } }
+    const targets: [string | undefined, Obj | undefined][] = source === 'callbacks' ? Object.entries(item as Obj).map(([expr, raw]) => [expr, r.deref(raw)]) : [[undefined, item]];
+    for (const [expr, pathItem] of targets) {
       for (const m of METHODS) {
-        if (!item[m]) continue;
-        const payload = payloadOf(r, item[m]);
-        out.push({ name, source, method: m.toUpperCase(), summary: item[m].summary, event_types: eventTypes(payload), payload });
+        if (!pathItem?.[m]) continue;
+        const payload = payloadOf(r, pathItem[m]);
+        out.push({ name, source, ...(expr === undefined ? {} : { parent, url: expr }), method: m.toUpperCase(), summary: pathItem[m].summary, event_types: eventTypes(payload), payload });
       }
     }
   }
