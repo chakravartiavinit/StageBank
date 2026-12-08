@@ -1,0 +1,248 @@
+{
+  "country": "US",
+  "ssn": {
+    "area_max": 899,
+    "never_issued_areas": [
+      "000",
+      "666"
+    ],
+    "never_issued_group": "00",
+    "never_issued_serial": "0000"
+  },
+  "itin": {
+    "first_digit": "9",
+    "group_ranges": [
+      [
+        50,
+        65
+      ],
+      [
+        70,
+        88
+      ],
+      [
+        90,
+        92
+      ],
+      [
+        94,
+        99
+      ]
+    ],
+    "invalid_groups": [
+      "00",
+      "49",
+      "69",
+      "89",
+      "93"
+    ]
+  },
+  "ein": {
+    "prefixes": [
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "30",
+      "31",
+      "32",
+      "33",
+      "34",
+      "35",
+      "36",
+      "37",
+      "38",
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45",
+      "46",
+      "47",
+      "48",
+      "50",
+      "51",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "57",
+      "58",
+      "59",
+      "60",
+      "61",
+      "62",
+      "63",
+      "64",
+      "65",
+      "66",
+      "67",
+      "68",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "80",
+      "81",
+      "82",
+      "83",
+      "84",
+      "85",
+      "86",
+      "87",
+      "88",
+      "90",
+      "91",
+      "92",
+      "93",
+      "94",
+      "95",
+      "98",
+      "99"
+    ],
+    "invalid_prefixes": [
+      "00",
+      "07",
+      "08",
+      "09",
+      "17",
+      "18",
+      "19",
+      "28",
+      "29",
+      "49",
+      "69",
+      "70",
+      "78",
+      "79",
+      "89",
+      "96",
+      "97"
+    ]
+  },
+  "invalid_cases": {
+    "ssn": {
+      "ssn_bad_format": {
+        "reason": "SSN has 8 digits instead of 9",
+        "breaks": "ssn_format"
+      },
+      "ssn_area_000": {
+        "reason": "Area number 000 is never issued",
+        "breaks": "ssn_area"
+      },
+      "ssn_area_666": {
+        "reason": "Area number 666 is never issued",
+        "breaks": "ssn_area"
+      },
+      "ssn_area_9xx": {
+        "reason": "Area numbers 900-999 are never issued (reserved for ITINs and other numbers)",
+        "breaks": "ssn_area"
+      },
+      "ssn_group_00": {
+        "reason": "Group number 00 is never issued",
+        "breaks": "ssn_group"
+      },
+      "ssn_serial_0000": {
+        "reason": "Serial number 0000 is never issued",
+        "breaks": "ssn_serial"
+      }
+    },
+    "itin": {
+      "itin_bad_format": {
+        "reason": "ITIN has 8 digits instead of 9",
+        "breaks": "itin_format"
+      },
+      "itin_not_9xx": {
+        "reason": "ITIN must start with 9",
+        "breaks": "itin_format"
+      },
+      "itin_bad_group": {
+        "reason": "Fourth and fifth digits are outside the ranges 50-65, 70-88, 90-92, 94-99",
+        "breaks": "itin_group"
+      }
+    },
+    "ein": {
+      "ein_bad_format": {
+        "reason": "EIN has 8 digits instead of 9",
+        "breaks": "ein_format"
+      },
+      "ein_bad_prefix": {
+        "reason": "The first two digits are not an IRS-assigned EIN prefix",
+        "breaks": "ein_prefix"
+      }
+    }
+  },
+  "rules": {
+    "ssn_format": {
+      "rule": "SSN is 9 digits, written AAA-GG-SSSS (generated numbers pass the checks but may coincide with a real person's SSN)",
+      "source": "SSA POMS RM 10201.035",
+      "url": "https://secure.ssa.gov/poms.nsf/lnx/0110201035",
+      "checked": "2026-12-09"
+    },
+    "ssn_area": {
+      "rule": "SSN area number (first three digits) is never 000, 666 or 900-999",
+      "source": "SSA POMS RM 10201.035: invalid SSNs",
+      "url": "https://secure.ssa.gov/poms.nsf/lnx/0110201035",
+      "checked": "2026-12-09"
+    },
+    "ssn_group": {
+      "rule": "SSN group number (middle two digits) is never 00",
+      "source": "SSA POMS RM 10201.035: invalid SSNs",
+      "url": "https://secure.ssa.gov/poms.nsf/lnx/0110201035",
+      "checked": "2026-12-09"
+    },
+    "ssn_serial": {
+      "rule": "SSN serial number (last four digits) is never 0000",
+      "source": "SSA POMS RM 10201.035: invalid SSNs",
+      "url": "https://secure.ssa.gov/poms.nsf/lnx/0110201035",
+      "checked": "2026-12-09"
+    },
+    "itin_format": {
+      "rule": "ITIN is 9 digits in SSN layout and starts with 9",
+      "source": "IRS IRM 3.21.263",
+      "url": "https://www.irs.gov/irm/part3/irm_03-021-263r",
+      "checked": "2026-12-09"
+    },
+    "itin_group": {
+      "rule": "ITIN fourth and fifth digits are 50-65, 70-88, 90-92 or 94-99",
+      "source": "IRS IRM 3.21.263",
+      "url": "https://www.irs.gov/irm/part3/irm_03-021-263r",
+      "checked": "2026-12-09"
+    },
+    "ein_format": {
+      "rule": "EIN is 9 digits written NN-NNNNNNN",
+      "source": "IRS: How EINs are assigned and valid EIN prefixes",
+      "url": "https://www.irs.gov/businesses/small-businesses-self-employed/how-eins-are-assigned-and-valid-ein-prefixes",
+      "checked": "2026-12-09"
+    },
+    "ein_prefix": {
+      "rule": "EIN prefix (first two digits) is one the IRS assigns",
+      "source": "IRS: How EINs are assigned and valid EIN prefixes",
+      "url": "https://www.irs.gov/businesses/small-businesses-self-employed/how-eins-are-assigned-and-valid-ein-prefixes",
+      "checked": "2026-12-09"
+    }
+  }
+}

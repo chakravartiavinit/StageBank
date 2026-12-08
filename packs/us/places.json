@@ -1,0 +1,363 @@
+{
+  "country": "US",
+  "postal_code": {
+    "label": "ZIP code",
+    "pattern": "^[0-9]{5}(-[0-9]{4})?$"
+  },
+  "cities": [
+    {
+      "name": "New York",
+      "state": "New York",
+      "state_code": "NY",
+      "area_code": "212",
+      "areas": [
+        {
+          "postal_code": "10001"
+        },
+        {
+          "postal_code": "10019"
+        },
+        {
+          "postal_code": "10027"
+        }
+      ]
+    },
+    {
+      "name": "Los Angeles",
+      "state": "California",
+      "state_code": "CA",
+      "area_code": "213",
+      "areas": [
+        {
+          "postal_code": "90012"
+        },
+        {
+          "postal_code": "90024"
+        },
+        {
+          "postal_code": "90036"
+        }
+      ]
+    },
+    {
+      "name": "Chicago",
+      "state": "Illinois",
+      "state_code": "IL",
+      "area_code": "312",
+      "areas": [
+        {
+          "postal_code": "60601"
+        },
+        {
+          "postal_code": "60614"
+        },
+        {
+          "postal_code": "60657"
+        }
+      ]
+    },
+    {
+      "name": "Houston",
+      "state": "Texas",
+      "state_code": "TX",
+      "area_code": "713",
+      "areas": [
+        {
+          "postal_code": "77002"
+        },
+        {
+          "postal_code": "77019"
+        },
+        {
+          "postal_code": "77056"
+        }
+      ]
+    },
+    {
+      "name": "Phoenix",
+      "state": "Arizona",
+      "state_code": "AZ",
+      "area_code": "602",
+      "areas": [
+        {
+          "postal_code": "85004"
+        },
+        {
+          "postal_code": "85016"
+        },
+        {
+          "postal_code": "85034"
+        }
+      ]
+    },
+    {
+      "name": "Philadelphia",
+      "state": "Pennsylvania",
+      "state_code": "PA",
+      "area_code": "215",
+      "areas": [
+        {
+          "postal_code": "19103"
+        },
+        {
+          "postal_code": "19106"
+        },
+        {
+          "postal_code": "19147"
+        }
+      ]
+    },
+    {
+      "name": "San Antonio",
+      "state": "Texas",
+      "state_code": "TX",
+      "area_code": "210",
+      "areas": [
+        {
+          "postal_code": "78205"
+        },
+        {
+          "postal_code": "78209"
+        },
+        {
+          "postal_code": "78215"
+        }
+      ]
+    },
+    {
+      "name": "San Diego",
+      "state": "California",
+      "state_code": "CA",
+      "area_code": "619",
+      "areas": [
+        {
+          "postal_code": "92101"
+        },
+        {
+          "postal_code": "92103"
+        },
+        {
+          "postal_code": "92109"
+        }
+      ]
+    },
+    {
+      "name": "Dallas",
+      "state": "Texas",
+      "state_code": "TX",
+      "area_code": "214",
+      "areas": [
+        {
+          "postal_code": "75201"
+        },
+        {
+          "postal_code": "75204"
+        },
+        {
+          "postal_code": "75219"
+        }
+      ]
+    },
+    {
+      "name": "San Jose",
+      "state": "California",
+      "state_code": "CA",
+      "area_code": "408",
+      "areas": [
+        {
+          "postal_code": "95112"
+        },
+        {
+          "postal_code": "95126"
+        },
+        {
+          "postal_code": "95128"
+        }
+      ]
+    },
+    {
+      "name": "Austin",
+      "state": "Texas",
+      "state_code": "TX",
+      "area_code": "512",
+      "areas": [
+        {
+          "postal_code": "78701"
+        },
+        {
+          "postal_code": "78704"
+        },
+        {
+          "postal_code": "78731"
+        }
+      ]
+    },
+    {
+      "name": "Seattle",
+      "state": "Washington",
+      "state_code": "WA",
+      "area_code": "206",
+      "areas": [
+        {
+          "postal_code": "98101"
+        },
+        {
+          "postal_code": "98103"
+        },
+        {
+          "postal_code": "98109"
+        }
+      ]
+    },
+    {
+      "name": "Denver",
+      "state": "Colorado",
+      "state_code": "CO",
+      "area_code": "303",
+      "areas": [
+        {
+          "postal_code": "80202"
+        },
+        {
+          "postal_code": "80206"
+        },
+        {
+          "postal_code": "80218"
+        }
+      ]
+    },
+    {
+      "name": "Boston",
+      "state": "Massachusetts",
+      "state_code": "MA",
+      "area_code": "617",
+      "areas": [
+        {
+          "postal_code": "02108"
+        },
+        {
+          "postal_code": "02116"
+        },
+        {
+          "postal_code": "02215"
+        }
+      ]
+    },
+    {
+      "name": "Atlanta",
+      "state": "Georgia",
+      "state_code": "GA",
+      "area_code": "404",
+      "areas": [
+        {
+          "postal_code": "30303"
+        },
+        {
+          "postal_code": "30309"
+        },
+        {
+          "postal_code": "30318"
+        }
+      ]
+    },
+    {
+      "name": "Miami",
+      "state": "Florida",
+      "state_code": "FL",
+      "area_code": "305",
+      "areas": [
+        {
+          "postal_code": "33130"
+        },
+        {
+          "postal_code": "33131"
+        },
+        {
+          "postal_code": "33133"
+        }
+      ]
+    },
+    {
+      "name": "San Francisco",
+      "state": "California",
+      "state_code": "CA",
+      "area_code": "415",
+      "areas": [
+        {
+          "postal_code": "94103"
+        },
+        {
+          "postal_code": "94107"
+        },
+        {
+          "postal_code": "94110"
+        }
+      ]
+    },
+    {
+      "name": "Portland",
+      "state": "Oregon",
+      "state_code": "OR",
+      "area_code": "503",
+      "areas": [
+        {
+          "postal_code": "97201"
+        },
+        {
+          "postal_code": "97209"
+        },
+        {
+          "postal_code": "97214"
+        }
+      ]
+    },
+    {
+      "name": "Washington",
+      "state": "District of Columbia",
+      "state_code": "DC",
+      "area_code": "202",
+      "areas": [
+        {
+          "postal_code": "20001"
+        },
+        {
+          "postal_code": "20005"
+        },
+        {
+          "postal_code": "20009"
+        }
+      ]
+    },
+    {
+      "name": "Minneapolis",
+      "state": "Minnesota",
+      "state_code": "MN",
+      "area_code": "612",
+      "areas": [
+        {
+          "postal_code": "55401"
+        },
+        {
+          "postal_code": "55403"
+        },
+        {
+          "postal_code": "55408"
+        }
+      ]
+    }
+  ],
+  "rules": {
+    "zip_format": {
+      "rule": "ZIP code is 5 digits, optionally followed by -4 digits (ZIP+4)",
+      "source": "USPS ZIP Code lookup",
+      "url": "https://tools.usps.com/zip-code-lookup.htm",
+      "checked": "2026-12-09"
+    },
+    "zip_matches_state": {
+      "rule": "ZIP code belongs to the state: each ZIP is a real ZIP code of the listed city (GeoNames postal codes)",
+      "source": "USPS ZIP Code lookup; GeoNames postal code data via api.zippopotam.us",
+      "url": "https://www.geonames.org/postal-codes/US/",
+      "checked": "2026-12-09"
+    }
+  }
+}

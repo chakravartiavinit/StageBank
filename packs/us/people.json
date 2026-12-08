@@ -1,0 +1,151 @@
+{
+  "country": "US",
+  "names": {
+    "male": [
+      "James",
+      "Michael",
+      "William",
+      "David",
+      "Daniel",
+      "Matthew",
+      "Andrew",
+      "Ryan",
+      "Joshua",
+      "Christopher",
+      "Brian",
+      "Kevin"
+    ],
+    "female": [
+      "Emily",
+      "Sarah",
+      "Jessica",
+      "Ashley",
+      "Olivia",
+      "Emma",
+      "Hannah",
+      "Megan",
+      "Rachel",
+      "Lauren",
+      "Amanda",
+      "Nicole"
+    ],
+    "last": [
+      "Smith",
+      "Johnson",
+      "Williams",
+      "Brown",
+      "Jones",
+      "Garcia",
+      "Miller",
+      "Davis",
+      "Martinez",
+      "Anderson",
+      "Taylor",
+      "Thomas",
+      "Moore",
+      "Jackson",
+      "Lee",
+      "Walker"
+    ]
+  },
+  "streets": [
+    "Main Street",
+    "Oak Avenue",
+    "Maple Street",
+    "Washington Boulevard",
+    "Lake Drive",
+    "Park Avenue",
+    "Cedar Lane",
+    "Elm Street"
+  ],
+  "phone": {
+    "prefix": "+1",
+    "pattern": "^\\+1[2-9][0-9]{2}[2-9][0-9]{6}$",
+    "generate": {
+      "kind": "nanp_fictional",
+      "exchange": "555",
+      "line_min": 100,
+      "line_max": 199
+    }
+  },
+  "email": {
+    "domain": "example.com"
+  },
+  "age": {
+    "min_customer": 18,
+    "generate_min": 21,
+    "generate_max": 60
+  },
+  "invalid_cases": {
+    "dob_under_18": {
+      "reason": "Customer is under 18 today",
+      "breaks": "adult_age"
+    },
+    "zip_state_mismatch": {
+      "reason": "ZIP code belongs to a different state",
+      "breaks": "zip_matches_state"
+    },
+    "phone_wrong_length": {
+      "reason": "US phone number has 9 digits instead of 10",
+      "breaks": "phone_format"
+    },
+    "ssn_bad_format": {
+      "reason": "SSN has 8 digits instead of 9",
+      "breaks": "ssn_format"
+    },
+    "email_no_tld": {
+      "reason": "Email domain has no top-level domain",
+      "breaks": "email_domain_has_tld"
+    }
+  },
+  "rules": {
+    "synthetic_names": {
+      "rule": "Names are common US given names and surnames (SSA baby names, Census surnames) picked by StageBank; every persona is synthetic and not a real person",
+      "source": "SSA popular baby names; US Census frequently occurring surnames",
+      "url": "https://www.census.gov/topics/population/genealogy/data/2010_surnames.html",
+      "checked": "2026-12-09"
+    },
+    "phone_format": {
+      "rule": "NANP number: +1, area code NXX, exchange NXX, 4 digits, N = 2-9. Generated numbers use 555-0100 to 555-0199, which are reserved for fiction and never assigned",
+      "source": "NANPA: 555 line numbers; NANP format",
+      "url": "https://nanpa.com/numbering/555-line-numbers",
+      "checked": "2026-12-09"
+    },
+    "email_domain": {
+      "rule": "Emails use example.com, reserved so it never reaches a real inbox",
+      "source": "RFC 2606",
+      "url": "https://www.rfc-editor.org/rfc/rfc2606",
+      "checked": "2026-12-09"
+    },
+    "email_format": {
+      "rule": "Email is local@domain with a single @",
+      "source": "RFC 5321 section 4.1.2",
+      "url": "https://www.rfc-editor.org/rfc/rfc5321#section-4.1.2",
+      "checked": "2026-12-09"
+    },
+    "email_domain_has_tld": {
+      "rule": "Email domain is a fully qualified name with a top-level domain (name.tld)",
+      "source": "RFC 5321 section 2.3.5",
+      "url": "https://www.rfc-editor.org/rfc/rfc5321#section-2.3.5",
+      "checked": "2026-12-09"
+    },
+    "dob_format": {
+      "rule": "Date of birth is a real calendar date, YYYY-MM-DD (ISO 8601)",
+      "source": "ISO 8601",
+      "url": "https://www.iso.org/iso-8601-date-and-time-format.html",
+      "checked": "2026-12-09"
+    },
+    "adult_age": {
+      "rule": "Customer is 18 or older (age of majority in most US states; a few states use 19 or 21, banks may set their own limit)",
+      "source": "Cornell Law School Legal Information Institute: age of majority",
+      "url": "https://www.law.cornell.edu/wex/age_of_majority",
+      "checked": "2026-12-09"
+    },
+    "area_code_city": {
+      "rule": "Area code serves the city",
+      "source": "NANPA area code list; Wikipedia: List of North American Numbering Plan area codes",
+      "url": "https://en.wikipedia.org/wiki/List_of_North_American_Numbering_Plan_area_codes",
+      "checked": "2026-12-09"
+    }
+  }
+}

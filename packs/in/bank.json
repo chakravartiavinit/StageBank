@@ -1,0 +1,638 @@
+{
+  "country": "IN",
+  "banks": [
+    {
+      "code": "HDFC",
+      "name": "HDFC Bank"
+    },
+    {
+      "code": "ICIC",
+      "name": "ICICI Bank",
+      "account_length": 12
+    },
+    {
+      "code": "SBIN",
+      "name": "State Bank of India"
+    },
+    {
+      "code": "UTIB",
+      "name": "Axis Bank",
+      "account_length": 15
+    },
+    {
+      "code": "KKBK",
+      "name": "Kotak Mahindra Bank",
+      "account_length": 10
+    },
+    {
+      "code": "PUNB",
+      "name": "Punjab National Bank",
+      "account_length": 16
+    },
+    {
+      "code": "CNRB",
+      "name": "Canara Bank",
+      "account_length": 13
+    },
+    {
+      "code": "YESB",
+      "name": "Yes Bank",
+      "account_length": 15
+    },
+    {
+      "code": "INDB",
+      "name": "Indusind Bank"
+    },
+    {
+      "code": "BKID",
+      "name": "Bank of India",
+      "account_length": 15
+    },
+    {
+      "code": "SCBL",
+      "name": "Standard Chartered Bank"
+    },
+    {
+      "code": "CITI",
+      "name": "CITI Bank"
+    },
+    {
+      "code": "FDRL",
+      "name": "Federal Bank",
+      "account_length": 14
+    },
+    {
+      "code": "RATN",
+      "name": "RBL Bank"
+    },
+    {
+      "code": "UBIN",
+      "name": "Union Bank of India",
+      "account_length": 15
+    },
+    {
+      "code": "IDFB",
+      "name": "IDFC FIRST Bank"
+    },
+    {
+      "code": "BARB",
+      "name": "Bank of Baroda",
+      "account_length": 14
+    }
+  ],
+  "branches": [
+    {
+      "ifsc": "HDFC0000010",
+      "bank_code": "HDFC",
+      "branch": "Besant Nagar Chennai",
+      "city": "Chennai",
+      "state": "Tamil Nadu"
+    },
+    {
+      "ifsc": "HDFC0000022",
+      "bank_code": "HDFC",
+      "branch": "Kolkata - Golpark",
+      "city": "Kolkata",
+      "state": "West Bengal"
+    },
+    {
+      "ifsc": "HDFC0000001",
+      "bank_code": "HDFC",
+      "branch": "Tulsiani Chmbrs - Nariman Pt",
+      "city": "Mumbai",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "HDFC0000031",
+      "bank_code": "HDFC",
+      "branch": "Coimbatore - Trichy Road",
+      "city": "Coimbatore",
+      "state": "Tamil Nadu"
+    },
+    {
+      "ifsc": "ICIC0000001",
+      "bank_code": "ICIC",
+      "branch": "Chennaicenotaph Road",
+      "city": "Chennai",
+      "state": "Tamil Nadu"
+    },
+    {
+      "ifsc": "ICIC0000004",
+      "bank_code": "ICIC",
+      "branch": "Mumbainariman Point",
+      "city": "Mumbai",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "ICIC0000007",
+      "bank_code": "ICIC",
+      "branch": "New Delhiconnaught Place",
+      "city": "Delhi",
+      "state": "Delhi"
+    },
+    {
+      "ifsc": "ICIC0000010",
+      "bank_code": "ICIC",
+      "branch": "Ernakulam Cochin",
+      "city": "Kochi",
+      "state": "Kerala"
+    },
+    {
+      "ifsc": "SBIN0000001",
+      "bank_code": "SBIN",
+      "branch": "Kolkata Main",
+      "city": "Kolkata",
+      "state": "West Bengal"
+    },
+    {
+      "ifsc": "SBIN0000967",
+      "bank_code": "SBIN",
+      "branch": "Overseas Branch, Kochi",
+      "city": "Kochi",
+      "state": "Kerala"
+    },
+    {
+      "ifsc": "SBIN0001089",
+      "bank_code": "SBIN",
+      "branch": "Charbagh",
+      "city": "Lucknow",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "ifsc": "SBIN0001333",
+      "bank_code": "SBIN",
+      "branch": "Atladra",
+      "city": "Baroda",
+      "state": "Gujarat"
+    },
+    {
+      "ifsc": "UTIB0000010",
+      "bank_code": "UTIB",
+      "branch": "Jaipur",
+      "city": "Jaipur",
+      "state": "Rajasthan"
+    },
+    {
+      "ifsc": "UTIB0000007",
+      "bank_code": "UTIB",
+      "branch": "New Delhi",
+      "city": "Delhi",
+      "state": "Delhi"
+    },
+    {
+      "ifsc": "UTIB0000013",
+      "bank_code": "UTIB",
+      "branch": "Vadodara",
+      "city": "Vadodara",
+      "state": "Gujarat"
+    },
+    {
+      "ifsc": "KKBK0000174",
+      "bank_code": "KKBK",
+      "branch": "New Dehi - Punjabi Bagh",
+      "city": "Delhi",
+      "state": "Delhi"
+    },
+    {
+      "ifsc": "KKBK0000296",
+      "bank_code": "KKBK",
+      "branch": "Chandigarh Sector 35 B Branch",
+      "city": "Chandigarh",
+      "state": "Chandigarh"
+    },
+    {
+      "ifsc": "KKBK0000418",
+      "bank_code": "KKBK",
+      "branch": "Sadarnagala",
+      "city": "Bangalore",
+      "state": "Karnataka"
+    },
+    {
+      "ifsc": "KKBK0000662",
+      "bank_code": "KKBK",
+      "branch": "Mumbai - Malad",
+      "city": "Mumbai",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "PUNB0658500",
+      "bank_code": "PUNB",
+      "branch": "Vishwas Nagar, Shahdara Delhi",
+      "city": "Delhi",
+      "state": "Delhi"
+    },
+    {
+      "ifsc": "CNRB0000113",
+      "bank_code": "CNRB",
+      "branch": "Worli, Mumbai",
+      "city": "Mumbai",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "CNRB0000174",
+      "bank_code": "CNRB",
+      "branch": "Paldi",
+      "city": "Ahmedabad",
+      "state": "Gujarat"
+    },
+    {
+      "ifsc": "CNRB0000357",
+      "bank_code": "CNRB",
+      "branch": "Kadam Kuan,Patna",
+      "city": "Patna",
+      "state": "Bihar"
+    },
+    {
+      "ifsc": "YESB0000007",
+      "bank_code": "YESB",
+      "branch": "Ahmedabad",
+      "city": "Ahmedabad",
+      "state": "Gujarat"
+    },
+    {
+      "ifsc": "YESB0000016",
+      "bank_code": "YESB",
+      "branch": "South Extension, Delhi",
+      "city": "New Delhi",
+      "state": "Delhi"
+    },
+    {
+      "ifsc": "YESB0000022",
+      "bank_code": "YESB",
+      "branch": "Kasturba Road, Bangalore",
+      "city": "Bangalore",
+      "state": "Karnataka"
+    },
+    {
+      "ifsc": "INDB0000001",
+      "bank_code": "INDB",
+      "branch": "Opera House",
+      "city": "Mumbai",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "INDB0000007",
+      "bank_code": "INDB",
+      "branch": "Chennai",
+      "city": "Chennai",
+      "state": "Tamil Nadu"
+    },
+    {
+      "ifsc": "INDB0000010",
+      "bank_code": "INDB",
+      "branch": "Kochi",
+      "city": "Kochi",
+      "state": "Kerala"
+    },
+    {
+      "ifsc": "INDB0000016",
+      "bank_code": "INDB",
+      "branch": "Jaipur",
+      "city": "Jaipur",
+      "state": "Rajasthan"
+    },
+    {
+      "ifsc": "BKID0000001",
+      "bank_code": "BKID",
+      "branch": "Mumbai Main",
+      "city": "Mumbai",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "BKID0000043",
+      "bank_code": "BKID",
+      "branch": "Thane",
+      "city": "Thane",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "BKID0000540",
+      "bank_code": "BKID",
+      "branch": "Pune Large Corporate",
+      "city": "Pune",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "SCBL0000001",
+      "bank_code": "SCBL",
+      "branch": "M G Road",
+      "city": "Mumbai",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "CITI0000004",
+      "bank_code": "CITI",
+      "branch": "Bangalore",
+      "city": "Bangalore",
+      "state": "Karnataka"
+    },
+    {
+      "ifsc": "CITI0000007",
+      "bank_code": "CITI",
+      "branch": "Ahmedabad",
+      "city": "Ahmedabad",
+      "state": "Gujarat"
+    },
+    {
+      "ifsc": "CITI0000013",
+      "bank_code": "CITI",
+      "branch": "Chandigarh",
+      "city": "Chandigarh",
+      "state": "Chandigarh"
+    },
+    {
+      "ifsc": "FDRL0002004",
+      "bank_code": "FDRL",
+      "branch": "Eroor",
+      "city": "Ernakulam",
+      "state": "Kerala"
+    },
+    {
+      "ifsc": "RATN0000013",
+      "bank_code": "RATN",
+      "branch": "Girgaum Kalbadevi",
+      "city": "Greater Bombay",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "RATN0000113",
+      "bank_code": "RATN",
+      "branch": "Chennai",
+      "city": "Chennai",
+      "state": "Tamil Nadu"
+    },
+    {
+      "ifsc": "RATN0000296",
+      "bank_code": "RATN",
+      "branch": "Dariyaganj",
+      "city": "Delhi",
+      "state": "Delhi"
+    },
+    {
+      "ifsc": "UBIN0531332",
+      "bank_code": "UBIN",
+      "branch": "Raipur Gate - Ahmedabad",
+      "city": "Ahmedabad",
+      "state": "Gujarat"
+    },
+    {
+      "ifsc": "UBIN0534773",
+      "bank_code": "UBIN",
+      "branch": "Ramkote - Hyderabad",
+      "city": "Hyderabad",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "ifsc": "UBIN0572781",
+      "bank_code": "UBIN",
+      "branch": "Cbd Belapur",
+      "city": "Mumbai",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "IDFB0020128",
+      "bank_code": "IDFB",
+      "branch": "Janakpuri Branch",
+      "city": "Janakpuri",
+      "state": "Delhi"
+    },
+    {
+      "ifsc": "IDFB0040173",
+      "bank_code": "IDFB",
+      "branch": "Mumbai-Dombivli Branch",
+      "city": "Mumbai",
+      "state": "Maharashtra"
+    },
+    {
+      "ifsc": "IDFB0081107",
+      "bank_code": "IDFB",
+      "branch": "Bangalore - Peenya Industrial Estate Branch",
+      "city": "Bangalore",
+      "state": "Karnataka"
+    },
+    {
+      "ifsc": "IDFB0080138",
+      "bank_code": "IDFB",
+      "branch": "Chennai Kottivakkam Branch",
+      "city": "Chennai",
+      "state": "Tamil Nadu"
+    },
+    {
+      "ifsc": "BARB0BANDRA",
+      "bank_code": "BARB",
+      "branch": "Bandra-West Branch",
+      "city": "Mumbai",
+      "state": "Maharashtra"
+    }
+  ],
+  "unassigned_ifsc": [
+    "ICIC0999999",
+    "SBIN0999999",
+    "UTIB0999999",
+    "KKBK0999999",
+    "YESB0999999",
+    "INDB0999999",
+    "CNRB0999999",
+    "BKID0999999"
+  ],
+  "ifsc_pattern": "^[A-Z]{4}0[A-Z0-9]{6}$",
+  "account": {
+    "min_length": 9,
+    "max_length": 18,
+    "default_length": [
+      11,
+      16
+    ]
+  },
+  "upi": {
+    "pattern": "^[A-Za-z0-9._-]{2,50}@[A-Za-z][A-Za-z0-9]{1,29}$",
+    "handles": [
+      {
+        "handle": "okhdfcbank",
+        "psp": "Google Pay",
+        "bank": "HDFC Bank",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "okicici",
+        "psp": "Google Pay",
+        "bank": "ICICI Bank",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "oksbi",
+        "psp": "Google Pay",
+        "bank": "State Bank of India",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "okaxis",
+        "psp": "Google Pay",
+        "bank": "Axis Bank",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "ybl",
+        "psp": "PhonePe",
+        "bank": "Yes Bank",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "ibl",
+        "psp": "PhonePe",
+        "bank": "ICICI Bank",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "axl",
+        "psp": "PhonePe",
+        "bank": "Axis Bank",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "apl",
+        "psp": "Amazon Pay",
+        "bank": "Axis Bank",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "yapl",
+        "psp": "Amazon Pay",
+        "bank": "Yes Bank",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "rapl",
+        "psp": "Amazon Pay",
+        "bank": "RBL Bank",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "ikwik",
+        "psp": "MobiKwik",
+        "bank": "HDFC Bank",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "axisb",
+        "psp": "CRED",
+        "bank": "Axis Bank",
+        "rule": "upi_handle_npci"
+      },
+      {
+        "handle": "pthdfc",
+        "psp": "Paytm",
+        "bank": "HDFC Bank",
+        "rule": "upi_handle_paytm"
+      },
+      {
+        "handle": "ptaxis",
+        "psp": "Paytm",
+        "bank": "Axis Bank",
+        "rule": "upi_handle_paytm"
+      },
+      {
+        "handle": "ptsbi",
+        "psp": "Paytm",
+        "bank": "State Bank of India",
+        "rule": "upi_handle_paytm"
+      },
+      {
+        "handle": "ptyes",
+        "psp": "Paytm",
+        "bank": "Yes Bank",
+        "rule": "upi_handle_paytm"
+      }
+    ],
+    "fake_handles": [
+      "stagebanktest",
+      "notapsp",
+      "fakebank",
+      "nosuchpsp"
+    ]
+  },
+  "rails": {
+    "account": {
+      "invalid_cases": {
+        "ifsc_bad_format": {
+          "reason": "IFSC fifth character is 1 instead of 0",
+          "breaks": "ifsc_format"
+        },
+        "ifsc_unknown_branch": {
+          "reason": "IFSC has a valid format and a real bank code, but no such branch exists",
+          "breaks": "ifsc_known_branch"
+        },
+        "account_too_short": {
+          "reason": "Account number has fewer than 9 digits",
+          "breaks": "account_number_length"
+        },
+        "account_too_long": {
+          "reason": "Account number has more than 18 digits",
+          "breaks": "account_number_length"
+        }
+      }
+    },
+    "upi": {
+      "invalid_cases": {
+        "upi_bad_format": {
+          "reason": "VPA has no @ handle",
+          "breaks": "upi_format"
+        },
+        "upi_unknown_handle": {
+          "reason": "VPA format is fine but the handle is not a UPI PSP",
+          "breaks": "upi_known_handle"
+        }
+      }
+    }
+  },
+  "rules": {
+    "ifsc_format": {
+      "rule": "IFSC is 11 characters: 4 letters (bank), the digit 0, 6 alphanumeric characters (branch)",
+      "source": "RBI NEFT FAQ",
+      "url": "https://m.rbi.org.in/Scripts/faqview.aspx?Id=60",
+      "checked": "2026-12-09"
+    },
+    "ifsc_known_branch": {
+      "rule": "IFSC is a real branch in the RBI NEFT/RTGS lists (bundled sample of real branches; unassigned codes were confirmed absent on the check date)",
+      "source": "RBI NEFT/RTGS IFSC lists via the Razorpay IFSC dataset",
+      "url": "https://github.com/razorpay/ifsc",
+      "checked": "2026-12-09"
+    },
+    "account_number_length": {
+      "rule": "Account numbers are 9 to 18 digits (each bank has its own structure)",
+      "source": "RBI, Report of the Technical Committee to Examine Uniform Routing Code and Account Number Structure (2013)",
+      "url": "https://www.rbi.org.in/scripts/PublicationReportDetails.aspx?ID=695",
+      "checked": "2026-12-09"
+    },
+    "account_length_bank": {
+      "rule": "Typical account number length per bank, from the RBI report Annex III (lengths as of 2012; banks may have changed formats)",
+      "source": "RBI, Report of the Technical Committee to Examine Uniform Routing Code and Account Number Structure (2013), Annex III",
+      "url": "https://www.rbi.org.in/scripts/PublicationReportDetails.aspx?ID=695",
+      "checked": "2026-12-09"
+    },
+    "upi_format": {
+      "rule": "VPA is username@handle; username uses letters, digits, dot, hyphen, underscore (length limits are StageBank's conservative choice, the NPCI limits are not public)",
+      "source": "Paytm UPI ID format rules; NPCI UPI linking specifications",
+      "url": "https://paytm.com/support/upi/upi-id-format-rules-valid-structure",
+      "checked": "2026-12-09"
+    },
+    "upi_known_handle": {
+      "rule": "Handle is a known UPI PSP handle (bundled list; handles not on the list are reported as unconfirmed, only known fake handles fail)",
+      "source": "NPCI UPI third-party apps list and Paytm",
+      "url": "https://www.npci.org.in/what-we-do/upi/3rd-party-apps",
+      "checked": "2026-12-09"
+    },
+    "upi_handle_npci": {
+      "rule": "PSP handle for a UPI app, per the NPCI list of UPI apps and their PSP banks (snapshot archived 2023-05-10)",
+      "source": "NPCI UPI 3rd party apps (Wayback Machine)",
+      "url": "https://web.archive.org/web/20230510193218/https://www.npci.org.in/what-we-do/upi/3rd-party-apps",
+      "checked": "2026-12-09"
+    },
+    "upi_handle_paytm": {
+      "rule": "Paytm UPI handles are @pthdfc, @ptaxis, @ptsbi, @ptyes (the old @paytm handle is being migrated)",
+      "source": "Paytm blog: new UPI IDs",
+      "url": "https://paytm.com/blog/payments/upi/enhancing-your-upi-payment-experience-with-new-upi-ids/",
+      "checked": "2026-12-09"
+    }
+  }
+}

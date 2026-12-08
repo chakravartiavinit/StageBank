@@ -1,0 +1,144 @@
+{
+  "country": "IN",
+  "names": {
+    "male": [
+      "Aarav",
+      "Vihaan",
+      "Arjun",
+      "Rohan",
+      "Kabir",
+      "Ishaan",
+      "Aditya",
+      "Siddharth",
+      "Rahul",
+      "Karthik",
+      "Vivek",
+      "Amit",
+      "Nikhil",
+      "Suresh"
+    ],
+    "female": [
+      "Ananya",
+      "Diya",
+      "Saanvi",
+      "Isha",
+      "Priya",
+      "Meera",
+      "Kavya",
+      "Nisha",
+      "Riya",
+      "Lakshmi",
+      "Pooja",
+      "Neha",
+      "Divya",
+      "Sneha"
+    ],
+    "last": [
+      "Sharma",
+      "Iyer",
+      "Patel",
+      "Reddy",
+      "Nair",
+      "Gupta",
+      "Mehta",
+      "Rao",
+      "Banerjee",
+      "Kulkarni",
+      "Singh",
+      "Menon",
+      "Joshi",
+      "Chatterjee",
+      "Desai",
+      "Verma"
+    ]
+  },
+  "streets": [
+    "Station Road",
+    "Temple Street",
+    "Lake View Road",
+    "Main Road",
+    "Church Street",
+    "Park Avenue"
+  ],
+  "phone": {
+    "prefix": "+91",
+    "pattern": "^\\+91[6-9][0-9]{9}$",
+    "generate": {
+      "kind": "in_mobile"
+    }
+  },
+  "email": {
+    "domain": "example.com"
+  },
+  "age": {
+    "min_customer": 18,
+    "generate_min": 21,
+    "generate_max": 60
+  },
+  "invalid_cases": {
+    "dob_under_18": {
+      "reason": "Customer is under 18 today",
+      "breaks": "adult_age"
+    },
+    "pincode_city_mismatch": {
+      "reason": "Pincode belongs to a different city",
+      "breaks": "pincode_matches_city"
+    },
+    "phone_wrong_length": {
+      "reason": "Indian mobile number has 9 digits instead of 10",
+      "breaks": "phone_format"
+    },
+    "pan_bad_format": {
+      "reason": "PAN does not match AAAAA9999A",
+      "breaks": "pan_format"
+    },
+    "email_no_tld": {
+      "reason": "Email domain has no top-level domain",
+      "breaks": "email_domain_has_tld"
+    }
+  },
+  "rules": {
+    "synthetic_names": {
+      "rule": "Names are common given names and surnames picked by StageBank; every persona is synthetic and not a real person",
+      "source": "StageBank curated list",
+      "url": "https://github.com/chakravartiavinit/StageBank",
+      "checked": "2026-12-09"
+    },
+    "phone_format": {
+      "rule": "Indian mobile: +91 then 10 digits starting 6-9 (generated numbers are not reserved, so one may belong to a real subscriber)",
+      "source": "DoT National Numbering Plan 2003; Wikipedia: Mobile telephone numbering in India",
+      "url": "https://en.wikipedia.org/wiki/Mobile_telephone_numbering_in_India",
+      "checked": "2026-12-09"
+    },
+    "email_domain": {
+      "rule": "Emails use example.com, reserved so it never reaches a real inbox",
+      "source": "RFC 2606",
+      "url": "https://www.rfc-editor.org/rfc/rfc2606",
+      "checked": "2026-12-09"
+    },
+    "email_format": {
+      "rule": "Email is local@domain with a single @",
+      "source": "RFC 5321 section 4.1.2",
+      "url": "https://www.rfc-editor.org/rfc/rfc5321#section-4.1.2",
+      "checked": "2026-12-09"
+    },
+    "email_domain_has_tld": {
+      "rule": "Email domain is a fully qualified name with a top-level domain (name.tld)",
+      "source": "RFC 5321 section 2.3.5",
+      "url": "https://www.rfc-editor.org/rfc/rfc5321#section-2.3.5",
+      "checked": "2026-12-09"
+    },
+    "dob_format": {
+      "rule": "Date of birth is a real calendar date, YYYY-MM-DD (ISO 8601)",
+      "source": "ISO 8601",
+      "url": "https://www.iso.org/iso-8601-date-and-time-format.html",
+      "checked": "2026-12-09"
+    },
+    "adult_age": {
+      "rule": "Customer is 18 or older (age of majority)",
+      "source": "The Majority Act, 1875, section 3 (India Code)",
+      "url": "https://www.indiacode.nic.in/handle/123456789/2284",
+      "checked": "2026-12-09"
+    }
+  }
+}

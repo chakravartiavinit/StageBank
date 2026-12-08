@@ -1,0 +1,192 @@
+{
+  "country": "IN",
+  "pan": {
+    "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$",
+    "entity_types": {
+      "P": "Individual",
+      "C": "Company",
+      "H": "Hindu Undivided Family",
+      "F": "Firm / LLP",
+      "A": "Association of Persons",
+      "T": "Trust",
+      "B": "Body of Individuals",
+      "L": "Local Authority",
+      "J": "Artificial Juridical Person",
+      "G": "Government Agency"
+    },
+    "invalid_entity_letters": [
+      "D",
+      "E",
+      "I",
+      "M",
+      "N",
+      "O",
+      "Q",
+      "R",
+      "S",
+      "U",
+      "V",
+      "W",
+      "X",
+      "Y",
+      "Z"
+    ]
+  },
+  "aadhaar": {
+    "length": 12,
+    "first_digit_min": 2,
+    "first_digit_max": 9
+  },
+  "gstin": {
+    "pattern": "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$",
+    "state_codes": {
+      "10": "Bihar",
+      "11": "Sikkim",
+      "12": "Arunachal Pradesh",
+      "13": "Nagaland",
+      "14": "Manipur",
+      "15": "Mizoram",
+      "16": "Tripura",
+      "17": "Meghalaya",
+      "18": "Assam",
+      "19": "West Bengal",
+      "20": "Jharkhand",
+      "21": "Odisha",
+      "22": "Chhattisgarh",
+      "23": "Madhya Pradesh",
+      "24": "Gujarat",
+      "26": "Dadra and Nagar Haveli and Daman and Diu",
+      "27": "Maharashtra",
+      "28": "Andhra Pradesh (before division)",
+      "29": "Karnataka",
+      "30": "Goa",
+      "31": "Lakshadweep",
+      "32": "Kerala",
+      "33": "Tamil Nadu",
+      "34": "Puducherry",
+      "35": "Andaman and Nicobar Islands",
+      "36": "Telangana",
+      "37": "Andhra Pradesh",
+      "38": "Ladakh",
+      "97": "Other Territory",
+      "99": "Centre Jurisdiction",
+      "01": "Jammu and Kashmir",
+      "02": "Himachal Pradesh",
+      "03": "Punjab",
+      "04": "Chandigarh",
+      "05": "Uttarakhand",
+      "06": "Haryana",
+      "07": "Delhi",
+      "08": "Rajasthan",
+      "09": "Uttar Pradesh"
+    },
+    "invalid_state_codes": [
+      "00",
+      "25",
+      "39",
+      "40",
+      "50",
+      "98"
+    ]
+  },
+  "invalid_cases": {
+    "pan": {
+      "pan_bad_format": {
+        "reason": "PAN is 9 characters; it must match AAAAA9999A",
+        "breaks": "pan_format"
+      },
+      "pan_bad_entity_type": {
+        "reason": "Fourth character is not a valid holder type (P, C, H, F, A, T, B, L, J, G)",
+        "breaks": "pan_entity_type"
+      }
+    },
+    "aadhaar": {
+      "aadhaar_wrong_length": {
+        "reason": "Aadhaar has 11 digits instead of 12",
+        "breaks": "aadhaar_format"
+      },
+      "aadhaar_bad_first_digit": {
+        "reason": "Aadhaar starts with 0 or 1, which are never issued (checksum is otherwise valid)",
+        "breaks": "aadhaar_first_digit"
+      },
+      "aadhaar_bad_checksum": {
+        "reason": "Last digit fails the Verhoeff check",
+        "breaks": "aadhaar_checksum"
+      }
+    },
+    "gstin": {
+      "gstin_bad_format": {
+        "reason": "GSTIN has 14 characters instead of 15",
+        "breaks": "gstin_format"
+      },
+      "gstin_bad_state_code": {
+        "reason": "First two digits are not a GST state code (checksum is otherwise valid)",
+        "breaks": "gstin_state_code"
+      },
+      "gstin_bad_pan": {
+        "reason": "Embedded PAN has an invalid holder type (checksum is otherwise valid)",
+        "breaks": "gstin_embedded_pan"
+      },
+      "gstin_bad_checksum": {
+        "reason": "Last character fails the GSTIN check-character calculation",
+        "breaks": "gstin_checksum"
+      }
+    }
+  },
+  "rules": {
+    "pan_format": {
+      "rule": "PAN: 5 letters, 4 digits, 1 letter. The last letter is a check letter whose algorithm is not published, so only the format is checked",
+      "source": "Income Tax Department: How PAN is formed; python-stdnum in.pan",
+      "url": "https://www.incometaxindia.gov.in/w/how-pan-is-formed-and-how-it-gets-its-unique-identity-",
+      "checked": "2026-12-09"
+    },
+    "pan_entity_type": {
+      "rule": "PAN 4th letter is the holder type: P individual, C company, H HUF, F firm/LLP, A AOP, T trust, B BOI, L local authority, J artificial juridical person, G government. The 5th letter is the first letter of the surname for individuals",
+      "source": "Income Tax Department: How PAN is formed; python-stdnum in.pan",
+      "url": "https://github.com/arthurdejong/python-stdnum/blob/master/stdnum/in_/pan.py",
+      "checked": "2026-12-09"
+    },
+    "aadhaar_format": {
+      "rule": "Aadhaar is 12 digits",
+      "source": "UIDAI, A UID Numbering Scheme; python-stdnum in.aadhaar",
+      "url": "https://github.com/arthurdejong/python-stdnum/blob/master/stdnum/in_/aadhaar.py",
+      "checked": "2026-12-09"
+    },
+    "aadhaar_first_digit": {
+      "rule": "Aadhaar never starts with 0 or 1 (generated numbers pass the checks but may coincide with a real person's Aadhaar)",
+      "source": "UIDAI, A UID Numbering Scheme (archived), as cited by python-stdnum",
+      "url": "https://web.archive.org/web/20140611025606/http://uidai.gov.in/UID_PDF/Working_Papers/A_UID_Numbering_Scheme.pdf",
+      "checked": "2026-12-09"
+    },
+    "aadhaar_checksum": {
+      "rule": "Last digit of Aadhaar is a Verhoeff check digit over the first 11",
+      "source": "Verhoeff algorithm (UIDAI numbering scheme)",
+      "url": "https://en.wikipedia.org/wiki/Verhoeff_algorithm",
+      "checked": "2026-12-09"
+    },
+    "gstin_format": {
+      "rule": "GSTIN is 15 characters: 2-digit state code, 10-character PAN, entity number (1-9 or A-Z), the letter Z, check character",
+      "source": "python-stdnum in.gstin; GST portal",
+      "url": "https://github.com/arthurdejong/python-stdnum/blob/master/stdnum/in_/gstin.py",
+      "checked": "2026-12-09"
+    },
+    "gstin_state_code": {
+      "rule": "GSTIN starts with a GST state or UT code (01-24, 26-38, 97 other territory, 99 centre)",
+      "source": "GST state code list (IndiaFilings, matching python-stdnum)",
+      "url": "https://www.indiafilings.com/learn/gst-state-codes",
+      "checked": "2026-12-09"
+    },
+    "gstin_embedded_pan": {
+      "rule": "Characters 3-12 of a GSTIN are the holder's PAN and follow the PAN format and holder types",
+      "source": "python-stdnum in.gstin",
+      "url": "https://github.com/arthurdejong/python-stdnum/blob/master/stdnum/in_/gstin.py",
+      "checked": "2026-12-09"
+    },
+    "gstin_checksum": {
+      "rule": "15th character is a mod-36 check character over the first 14 (weights 1,2 alternating)",
+      "source": "python-stdnum in.gstin (verified against 27AAPFU0939F1ZV)",
+      "url": "https://github.com/arthurdejong/python-stdnum/blob/master/stdnum/in_/gstin.py",
+      "checked": "2026-12-09"
+    }
+  }
+}

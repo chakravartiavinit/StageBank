@@ -1,0 +1,467 @@
+{
+  "country": "IN",
+  "postal_code": {
+    "label": "pincode",
+    "pattern": "^[1-9][0-9]{5}$"
+  },
+  "cities": [
+    {
+      "name": "Mumbai",
+      "state": "Maharashtra",
+      "state_code": "MH",
+      "areas": [
+        {
+          "postal_code": "400050",
+          "locality": "Bandra West"
+        },
+        {
+          "postal_code": "400076",
+          "locality": "Powai"
+        },
+        {
+          "postal_code": "400053",
+          "locality": "Andheri"
+        },
+        {
+          "postal_code": "400070",
+          "locality": "Kurla"
+        }
+      ]
+    },
+    {
+      "name": "Pune",
+      "state": "Maharashtra",
+      "state_code": "MH",
+      "areas": [
+        {
+          "postal_code": "411038",
+          "locality": "Kothrud"
+        },
+        {
+          "postal_code": "411014",
+          "locality": "Viman nagar"
+        },
+        {
+          "postal_code": "411004",
+          "locality": "Deccan Gymkhana"
+        },
+        {
+          "postal_code": "411045",
+          "locality": "Baner Gaon"
+        }
+      ]
+    },
+    {
+      "name": "Bengaluru",
+      "state": "Karnataka",
+      "state_code": "KA",
+      "areas": [
+        {
+          "postal_code": "560034",
+          "locality": "Koramangala"
+        },
+        {
+          "postal_code": "560038",
+          "locality": "Indiranagar"
+        },
+        {
+          "postal_code": "560066",
+          "locality": "Whitefield"
+        },
+        {
+          "postal_code": "560103",
+          "locality": "Bellandur"
+        }
+      ]
+    },
+    {
+      "name": "Delhi",
+      "state": "Delhi",
+      "state_code": "DL",
+      "areas": [
+        {
+          "postal_code": "110001",
+          "locality": "Connaught Place"
+        },
+        {
+          "postal_code": "110017",
+          "locality": "Saket"
+        },
+        {
+          "postal_code": "110024",
+          "locality": "Lajpat Nagar"
+        },
+        {
+          "postal_code": "110016",
+          "locality": "Hauz Khas"
+        }
+      ]
+    },
+    {
+      "name": "Chennai",
+      "state": "Tamil Nadu",
+      "state_code": "TN",
+      "areas": [
+        {
+          "postal_code": "600017",
+          "locality": "Thygarayanagar"
+        },
+        {
+          "postal_code": "600020",
+          "locality": "Adyar"
+        },
+        {
+          "postal_code": "600042",
+          "locality": "Velacheri"
+        }
+      ]
+    },
+    {
+      "name": "Hyderabad",
+      "state": "Telangana",
+      "state_code": "TG",
+      "areas": [
+        {
+          "postal_code": "500034",
+          "locality": "Banjara Hills"
+        },
+        {
+          "postal_code": "500081",
+          "locality": "Madhapur"
+        },
+        {
+          "postal_code": "500032",
+          "locality": "Gachibowli"
+        }
+      ]
+    },
+    {
+      "name": "Kolkata",
+      "state": "West Bengal",
+      "state_code": "WB",
+      "areas": [
+        {
+          "postal_code": "700019",
+          "locality": "Ballygunge"
+        },
+        {
+          "postal_code": "700016",
+          "locality": "Park Street"
+        },
+        {
+          "postal_code": "700001",
+          "locality": "Customs House"
+        }
+      ]
+    },
+    {
+      "name": "Ahmedabad",
+      "state": "Gujarat",
+      "state_code": "GJ",
+      "areas": [
+        {
+          "postal_code": "380009",
+          "locality": "Navrangpura"
+        },
+        {
+          "postal_code": "380015",
+          "locality": "Jodhpur Char Rasta"
+        },
+        {
+          "postal_code": "380001",
+          "locality": "Dariapur"
+        }
+      ]
+    },
+    {
+      "name": "Jaipur",
+      "state": "Rajasthan",
+      "state_code": "RJ",
+      "areas": [
+        {
+          "postal_code": "302017",
+          "locality": "Malviya Nagar"
+        },
+        {
+          "postal_code": "302020",
+          "locality": "Mansarovar"
+        },
+        {
+          "postal_code": "302015",
+          "locality": "Bajaj Nagar"
+        }
+      ]
+    },
+    {
+      "name": "Lucknow",
+      "state": "Uttar Pradesh",
+      "state_code": "UP",
+      "areas": [
+        {
+          "postal_code": "226010",
+          "locality": "Gomtinagar"
+        },
+        {
+          "postal_code": "226016",
+          "locality": "Indira Nagar"
+        },
+        {
+          "postal_code": "226001",
+          "locality": "Canal Colony"
+        }
+      ]
+    },
+    {
+      "name": "Kochi",
+      "state": "Kerala",
+      "state_code": "KL",
+      "areas": [
+        {
+          "postal_code": "682030",
+          "locality": "Kakkanad"
+        },
+        {
+          "postal_code": "682024",
+          "locality": "Edapally"
+        },
+        {
+          "postal_code": "682016",
+          "locality": "Kochi M.G.Road"
+        }
+      ]
+    },
+    {
+      "name": "Chandigarh",
+      "state": "Chandigarh",
+      "state_code": "CH",
+      "areas": [
+        {
+          "postal_code": "160022",
+          "locality": "Sector 22"
+        },
+        {
+          "postal_code": "160036",
+          "locality": "Sector 36"
+        }
+      ]
+    },
+    {
+      "name": "Indore",
+      "state": "Madhya Pradesh",
+      "state_code": "MP",
+      "areas": [
+        {
+          "postal_code": "452010",
+          "locality": "Vijay Nagar"
+        },
+        {
+          "postal_code": "452001",
+          "locality": "Indore Manorama Ganj"
+        },
+        {
+          "postal_code": "452003",
+          "locality": "Bhagirath Pura"
+        }
+      ]
+    },
+    {
+      "name": "Bhopal",
+      "state": "Madhya Pradesh",
+      "state_code": "MP",
+      "areas": [
+        {
+          "postal_code": "462003",
+          "locality": "Kamla Nagar"
+        },
+        {
+          "postal_code": "462016",
+          "locality": "Mahaveer Nagar"
+        },
+        {
+          "postal_code": "462001",
+          "locality": "Chhola Road"
+        }
+      ]
+    },
+    {
+      "name": "Nagpur",
+      "state": "Maharashtra",
+      "state_code": "MH",
+      "areas": [
+        {
+          "postal_code": "440010",
+          "locality": "Gokulpeth"
+        },
+        {
+          "postal_code": "440012",
+          "locality": "Dhantoli"
+        },
+        {
+          "postal_code": "440001",
+          "locality": "Kasturchand Park"
+        }
+      ]
+    },
+    {
+      "name": "Surat",
+      "state": "Gujarat",
+      "state_code": "GJ",
+      "areas": [
+        {
+          "postal_code": "395007",
+          "locality": "Athwa"
+        },
+        {
+          "postal_code": "395001",
+          "locality": "Nanpura"
+        }
+      ]
+    },
+    {
+      "name": "Patna",
+      "state": "Bihar",
+      "state_code": "BR",
+      "areas": [
+        {
+          "postal_code": "800020",
+          "locality": "Ashok Nagar"
+        },
+        {
+          "postal_code": "800013",
+          "locality": "Patliputra"
+        },
+        {
+          "postal_code": "800001",
+          "locality": "Bank Road"
+        }
+      ]
+    },
+    {
+      "name": "Thiruvananthapuram",
+      "state": "Kerala",
+      "state_code": "KL",
+      "areas": [
+        {
+          "postal_code": "695004",
+          "locality": "Pattom Palace"
+        },
+        {
+          "postal_code": "695010",
+          "locality": "Sasthamangalam"
+        }
+      ]
+    },
+    {
+      "name": "Gurugram",
+      "state": "Haryana",
+      "state_code": "HR",
+      "areas": [
+        {
+          "postal_code": "122002",
+          "locality": "Chakkarpur"
+        },
+        {
+          "postal_code": "122001",
+          "locality": "Arjun Nagar"
+        }
+      ]
+    },
+    {
+      "name": "Noida",
+      "state": "Uttar Pradesh",
+      "state_code": "UP",
+      "areas": [
+        {
+          "postal_code": "201301",
+          "locality": "Noida Sector 16"
+        },
+        {
+          "postal_code": "201303",
+          "locality": "Noida Sector 37"
+        }
+      ]
+    },
+    {
+      "name": "Coimbatore",
+      "state": "Tamil Nadu",
+      "state_code": "TN",
+      "areas": [
+        {
+          "postal_code": "641002",
+          "locality": "R.S.Puram West"
+        },
+        {
+          "postal_code": "641012",
+          "locality": "Gandhipuram"
+        },
+        {
+          "postal_code": "641001",
+          "locality": "Coimbatore Fort"
+        }
+      ]
+    },
+    {
+      "name": "Visakhapatnam",
+      "state": "Andhra Pradesh",
+      "state_code": "AP",
+      "areas": [
+        {
+          "postal_code": "530003",
+          "locality": "Andhra University"
+        },
+        {
+          "postal_code": "530002",
+          "locality": "Maharanipeta"
+        }
+      ]
+    },
+    {
+      "name": "Bhubaneswar",
+      "state": "Odisha",
+      "state_code": "OD",
+      "areas": [
+        {
+          "postal_code": "751010",
+          "locality": "Rasulgarh"
+        },
+        {
+          "postal_code": "751024",
+          "locality": "Patia Gds"
+        },
+        {
+          "postal_code": "751001",
+          "locality": "Kharavela Nagar"
+        }
+      ]
+    },
+    {
+      "name": "Guwahati",
+      "state": "Assam",
+      "state_code": "AS",
+      "areas": [
+        {
+          "postal_code": "781005",
+          "locality": "Dispur"
+        },
+        {
+          "postal_code": "781001",
+          "locality": "Fancy Bazar"
+        }
+      ]
+    }
+  ],
+  "rules": {
+    "pincode_format": {
+      "rule": "PIN code is 6 digits; the first digit (1-9) is the postal zone",
+      "source": "Postal Index Number (India Post), summarised on Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Postal_Index_Number",
+      "checked": "2026-12-09"
+    },
+    "pincode_matches_city": {
+      "rule": "Pincode belongs to the city: each pincode and locality is a real post office in the All India Pincode Directory",
+      "source": "India Post All India Pincode Directory (data.gov.in), checked through api.postalpincode.in",
+      "url": "https://www.data.gov.in/catalog/all-india-pincode-directory-till-last-month",
+      "checked": "2026-12-09"
+    }
+  }
+}

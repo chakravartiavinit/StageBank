@@ -1,0 +1,212 @@
+{
+  "country": "US",
+  "banks": [
+    {
+      "name": "JPMorgan Chase Bank, N.A.",
+      "ach_routing": "021000021",
+      "wire_routing": "021000021"
+    },
+    {
+      "name": "Bank of America, N.A.",
+      "ach_routing": "026009593",
+      "wire_routing": "026009593"
+    },
+    {
+      "name": "Wells Fargo Bank, N.A.",
+      "ach_routing": "121000248",
+      "wire_routing": "121000248"
+    },
+    {
+      "name": "Citibank, N.A.",
+      "ach_routing": "021000089",
+      "wire_routing": "021000089"
+    },
+    {
+      "name": "U.S. Bank N.A.",
+      "ach_routing": "091000022",
+      "wire_routing": "091000022"
+    },
+    {
+      "name": "PNC Bank, N.A.",
+      "ach_routing": "043000096",
+      "wire_routing": "043000096"
+    },
+    {
+      "name": "Truist Bank",
+      "ach_routing": "061000104",
+      "wire_routing": "061000104"
+    },
+    {
+      "name": "Capital One, N.A.",
+      "ach_routing": "065000090",
+      "wire_routing": "065000090"
+    },
+    {
+      "name": "TD Bank, N.A.",
+      "ach_routing": "011103093",
+      "wire_routing": "011103093"
+    },
+    {
+      "name": "Ally Bank",
+      "ach_routing": "124003116",
+      "wire_routing": "124003116"
+    },
+    {
+      "name": "Fifth Third Bank, N.A.",
+      "ach_routing": "042000314",
+      "wire_routing": "042000314"
+    },
+    {
+      "name": "Regions Bank",
+      "ach_routing": "062000019",
+      "wire_routing": "062000019"
+    },
+    {
+      "name": "KeyBank N.A.",
+      "ach_routing": "041001039",
+      "wire_routing": "041001039"
+    },
+    {
+      "name": "The Huntington National Bank",
+      "ach_routing": "044000024",
+      "wire_routing": "044000024"
+    },
+    {
+      "name": "Citizens Bank, N.A.",
+      "ach_routing": "011500120",
+      "wire_routing": "011500120"
+    },
+    {
+      "name": "Goldman Sachs Bank USA",
+      "ach_routing": "124085082",
+      "wire_routing": "124085082"
+    },
+    {
+      "name": "Charles Schwab Bank",
+      "ach_routing": "121202211",
+      "wire_routing": "121202211"
+    }
+  ],
+  "routing_prefix_ranges": [
+    [
+      0,
+      12
+    ],
+    [
+      21,
+      32
+    ],
+    [
+      61,
+      72
+    ],
+    [
+      80,
+      80
+    ]
+  ],
+  "unassigned_routing": [
+    "111030480",
+    "111099586",
+    "026088310",
+    "072082755",
+    "043123371",
+    "111067314"
+  ],
+  "account": {
+    "min_length": 4,
+    "max_length": 17,
+    "default_length": [
+      8,
+      12
+    ]
+  },
+  "rails": {
+    "ach": {
+      "invalid_cases": {
+        "aba_bad_format": {
+          "reason": "Routing number has 8 digits instead of 9",
+          "breaks": "aba_format"
+        },
+        "aba_bad_checksum": {
+          "reason": "Routing number fails the 3-7-1 checksum",
+          "breaks": "aba_checksum"
+        },
+        "aba_unknown": {
+          "reason": "Routing number passes the checksum but is not assigned to any institution in the Federal Reserve directories",
+          "breaks": "aba_assigned"
+        },
+        "account_too_short": {
+          "reason": "Account number has fewer than 4 digits",
+          "breaks": "account_number_length"
+        },
+        "account_too_long": {
+          "reason": "Account number has more than 17 digits",
+          "breaks": "account_number_length"
+        }
+      }
+    },
+    "wire": {
+      "invalid_cases": {
+        "aba_bad_format": {
+          "reason": "Routing number has 8 digits instead of 9",
+          "breaks": "aba_format"
+        },
+        "aba_bad_checksum": {
+          "reason": "Routing number fails the 3-7-1 checksum",
+          "breaks": "aba_checksum"
+        },
+        "aba_unknown": {
+          "reason": "Routing number passes the checksum but is not assigned to any institution in the Federal Reserve directories",
+          "breaks": "aba_assigned"
+        },
+        "account_too_short": {
+          "reason": "Account number has fewer than 4 digits",
+          "breaks": "account_number_length"
+        },
+        "account_too_long": {
+          "reason": "Account number has more than 17 digits",
+          "breaks": "account_number_length"
+        }
+      }
+    }
+  },
+  "rules": {
+    "aba_format": {
+      "rule": "ABA routing number (RTN) is 9 digits; the first two digits are in 00-12, 21-32, 61-72 or 80",
+      "source": "ABA routing transit number (Wikipedia, citing the ABA and the Federal Reserve)",
+      "url": "https://en.wikipedia.org/wiki/ABA_routing_transit_number",
+      "checked": "2026-12-09"
+    },
+    "aba_checksum": {
+      "rule": "Weighted sum 3(d1+d4+d7) + 7(d2+d5+d8) + (d3+d6+d9) is a multiple of 10",
+      "source": "ABA routing transit number (Wikipedia, citing the ABA and the Federal Reserve)",
+      "url": "https://en.wikipedia.org/wiki/ABA_routing_transit_number",
+      "checked": "2026-12-09"
+    },
+    "aba_assigned": {
+      "rule": "Routing number is listed in the Federal Reserve E-Payments Routing Directory (bundled sample; numbers not on the sample are unconfirmed, only known-unassigned numbers fail)",
+      "source": "Federal Reserve E-Payments Routing Directory (FedACH and Fedwire search)",
+      "url": "https://app.frbservices.org/resources/routing-number-directory/index.html",
+      "checked": "2026-12-09"
+    },
+    "aba_assigned_ach": {
+      "rule": "Routing number is a FedACH participant RDFI",
+      "source": "Federal Reserve E-Payments Routing Directory: FedACH search",
+      "url": "https://app.frbservices.org/EPaymentsDirectory/search.html",
+      "checked": "2026-12-09"
+    },
+    "aba_assigned_wire": {
+      "rule": "Routing number is a Fedwire participant",
+      "source": "Federal Reserve E-Payments Routing Directory: Fedwire search",
+      "url": "https://app.frbservices.org/EPaymentsDirectory/searchFedwire.html",
+      "checked": "2026-12-09"
+    },
+    "account_number_length": {
+      "rule": "US bank account numbers are 4 to 17 digits (NACHA allows up to 17 characters in the DFI account number field; the 4-digit floor follows Plaid and Dwolla)",
+      "source": "NACHA ACH file details; Dwolla testing docs",
+      "url": "https://achdevguide.nacha.org/ach-file-details",
+      "checked": "2026-12-09"
+    }
+  }
+}
