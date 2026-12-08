@@ -59,9 +59,9 @@ Then connect your agent and open the dashboard at http://localhost:4810.
 | | `validate` | Checks a value against each rule and names the rule that fails. |
 | Wallets and money | `wallet_create` | A new testnet wallet. Its key stays in the data folder. |
 | | `balance` | USDC and gas balance. |
-| | `fund` | Sends testnet USDC from your funding wallet. |
+| | `fund` | Sends testnet USDC from your funding wallet, or `from` a wallet that `wallet_create` made. Returns `status: confirmed`, or `pending` with the tx hash when it is not mined in time: wait on the hash, do not send again. |
 | | `faucet` | Gets testnet tokens, or gives the faucet links and steps. |
-| | `wait_for_deposit` | Waits until a USDC deposit arrives. |
+| | `wait_for_deposit` | Waits until a USDC deposit arrives. Pass `since_balance` to count a deposit that landed before the call. |
 | Record | `name_session`, `start_run`, `record_step`, `finish_run` | Group the test into runs. `record_step` calls your API and stores the request and response, with secret headers masked. |
 
 Every generated value has `test: true`, `expect: "valid"` or `"invalid"`, the `reason` when invalid, and `sources`: the rules it follows, each with a link and the date it was checked. The same `seed` gives the same value.
