@@ -44,3 +44,23 @@ test('stagebank mcp starts its own server when none is running', async (t) => {
   const res = await client.callTool({ name: 'persona', arguments: { country: 'US', seed: 3 } });
   assert.equal(res.isError, undefined);
 });
+
+test('stagebank mcp reconnects when the server restarts', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'stagebank-test-'));
+  let app = await startServer({ port: 0, dataDir: dir });
+  const port = new URL(app.url).port;
+  const client = new Client({ name: 'desktop-client', version: '1.0.0' });
+  t.after(async () => {
+    await client.close();
+    await app.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const env = { ...process.env, STAGEBANK_URL: app.url } as Record<string, string>;
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, 'mcp'], env }));
+  await client.callTool({ name: 'persona', arguments: { country: 'IN', seed: 1 } });
+
+  await app.close();
+  app = await startServer({ port: Number(port), dataDir: dir });
+  const res = await client.callTool({ name: 'persona', arguments: { country: 'IN', seed: 1 } });
+  assert.equal(res.isError, undefined, 'the call works against the new server, which no longer knows the old session');
+});

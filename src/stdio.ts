@@ -34,12 +34,35 @@ export async function serveStdio(url = process.env.STAGEBANK_URL ?? `http://127.
       const c = new Client({ name: `${info?.name ?? 'unknown'} (stdio)`, version: info?.version ?? '0.0.0' });
       await c.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`)));
       return c;
-    })());
+    })().catch((err) => {
+      upstream = undefined;
+      throw err;
+    }));
 
-  server.setRequestHandler(ListToolsRequestSchema, async (req) => (await client()).listTools(req.params));
+  // Retry only when the server certainly did not run the call: it restarted and forgot the session (404), or
+  // refused the connection. Never after a timeout or a broken connection, because fund may already have sent.
+  const notRun = (err: unknown) =>
+    (err as { code?: unknown }).code === 404 || (err as { cause?: { code?: string } }).cause?.code === 'ECONNREFUSED';
+
+  async function forward<T>(call: (c: Client) => Promise<T>): Promise<T> {
+    try {
+      return await call(await client());
+    } catch (err) {
+      if (!notRun(err)) throw err;
+      upstream = undefined;
+      try {
+        return await call(await client());
+      } catch (again) {
+        upstream = undefined;
+        throw new Error(`Stagebank at ${url} did not answer (${(again as Error).message}). Start it with "stagebank up", or set STAGEBANK_URL.`);
+      }
+    }
+  }
+
+  server.setRequestHandler(ListToolsRequestSchema, (req) => forward((c) => c.listTools(req.params)));
   // The SDK gives up after 60 s by default; wait_for_deposit and fund can take longer. Cancelling in the client cancels upstream.
-  server.setRequestHandler(CallToolRequestSchema, async (req, extra) =>
-    (await client()).callTool(req.params, undefined, { timeout: (MAX_TIMEOUT_SECONDS + 60) * 1000, signal: extra.signal })
+  server.setRequestHandler(CallToolRequestSchema, (req, extra) =>
+    forward((c) => c.callTool(req.params, undefined, { timeout: (MAX_TIMEOUT_SECONDS + 60) * 1000, signal: extra.signal }))
   );
   server.onclose = async () => {
     await app?.close();
