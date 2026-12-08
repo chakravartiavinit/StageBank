@@ -76,6 +76,8 @@ const el = (tag, attrs = {}, ...kids) => {
   e.append(...kids.flat().filter((k) => k != null && k !== false));
   return e;
 };
+// Run fn at most once per `ms`, after the last call, so bursts of live events cause one fetch.
+const debounce = (fn, ms = 400) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
 const parse = (s) => { try { return JSON.parse(s ?? 'null'); } catch { return s; } };
 const time = (ts) => new Date(ts).toLocaleTimeString();
 const getJson = async (url) => {
@@ -143,6 +145,7 @@ const views = {
           el('small', {}, `${s.name ? s.client + ' · ' : ''}${new Date(s.started_at).toLocaleString()} · ${s.events} events`))) : [el('span', { class: 'muted' }, 'No sessions yet. Connect an agent to /mcp.')]));
       } catch (err) { sessionsBox.replaceChildren(failed(err)); }
     };
+    const reloadSessions = debounce(loadSessions);
     try { events.push(...(await getJson('/api/events'))); render(); } catch (err) { tbody.replaceChildren(el('tr', {}, el('td', { colspan: 5 }, failed(err)))); }
     loadSessions();
     return {
@@ -152,7 +155,7 @@ const views = {
           el('thead', {}, el('tr', {}, ...['Time', 'Kind', 'Name', 'Session', 'Summary'].map((h) => el('th', {}, h)))), tbody))),
         detailPanel('Pick an event to see its input and output.'),
       ],
-      onEvent(ev) { events.unshift(ev); events.length = Math.min(events.length, 500); render(); loadSessions(); },
+      onEvent(ev) { events.unshift(ev); events.length = Math.min(events.length, 500); render(); reloadSessions(); },
     };
   },
 
@@ -187,6 +190,9 @@ const views = {
           })))
       : el('span', { class: 'muted' }, 'No generated data yet.'));
     renderData(entities);
+    const reloadData = debounce(async () => {
+      try { renderData((await getJson(`/api/sessions/${encodeURIComponent(id)}`)).entities); } catch {}
+    });
     return {
       cls: 'two',
       nodes: [
@@ -204,7 +210,7 @@ const views = {
         if (ev.name === 'start_run' || ev.name === 'finish_run') return route();
         events.push(ev);
         render();
-        try { renderData((await getJson(`/api/sessions/${encodeURIComponent(id)}`)).entities); } catch {}
+        reloadData();
       },
     };
   },
