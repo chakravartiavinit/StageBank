@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { defineTool, ToolError, type ToolContext } from './tool.ts';
+import type { RunRow } from '../db.ts';
 import { hostUrl, maskUrl } from '../net.ts';
 
 const MAX_BODY = 256 * 1024; // bytes of a response body that are read and kept
@@ -48,6 +49,10 @@ const maskStep = <T extends Step>(s: T): T => ({
   ...(s.response ? { response: { ...s.response, headers: maskHeaders(s.response.headers) } } : {}),
 });
 
+// What run tools return: a named run_id instead of a raw database row.
+const runView = (r: RunRow | undefined) =>
+  r && { run_id: r.id, flow: r.flow, scenario: r.scenario, status: r.status, summary: r.summary, started_at: r.started_at, finished_at: r.finished_at };
+
 const request = z.object({
   method: z.string().default('GET'),
   url: z.url(),
@@ -71,7 +76,8 @@ export default [
     title: 'Start a run',
     description:
       'Start a run: one flow plus one scenario, such as flow "payin-inr-usdc" and scenario "duplicate_webhook". ' +
-      'Every later tool call in this session is filed under the run until finish_run. Starting a run closes any open run as "aborted".',
+      'Every later tool call in this session is filed under the run until finish_run. Starting a run closes any open run as "aborted". ' +
+      'Returns { run_id, flow, scenario, status: "running", started_at }.',
     input: {
       flow: z.string().min(1).describe('Flow name, kebab-case, such as payin-inr-usdc.'),
       scenario: z.string().optional().describe('Scenario name, such as happy or duplicate_webhook.'),
@@ -80,7 +86,7 @@ export default [
       const sessionId = needSession(ctx);
       const open = ctx.db.openRun(sessionId);
       if (open) ctx.db.finishRun(open.id, 'aborted', 'A new run started before finish_run.');
-      return ctx.db.startRun(sessionId, flow, scenario);
+      return runView(ctx.db.startRun(sessionId, flow, scenario));
     },
   }),
   defineTool({
@@ -135,7 +141,9 @@ export default [
   defineTool({
     name: 'finish_run',
     title: 'Finish the run',
-    description: 'Close the open run with its result and a one-paragraph summary of what happened and any bug found.',
+    description:
+      'Close the open run with its result and a one-paragraph summary of what happened and any bug found. Use "failed" when the app under test misbehaved. ' +
+      'Returns { run_id, flow, scenario, status, summary, started_at, finished_at }.',
     input: {
       status: z.enum(['passed', 'failed']),
       summary: z.string().optional().describe('What was tested, what happened, and any bug found.'),
@@ -143,7 +151,7 @@ export default [
     run({ status, summary }, ctx) {
       const open = ctx.db.openRun(needSession(ctx));
       if (!open) throw new ToolError('No open run. Call start_run first.');
-      return ctx.db.finishRun(open.id, status, summary);
+      return runView(ctx.db.finishRun(open.id, status, summary));
     },
   }),
 ];

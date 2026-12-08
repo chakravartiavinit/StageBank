@@ -65,17 +65,18 @@ test('a run files its steps, executes HTTP calls and masks secret headers', asyn
   assert.equal(done.status, 'failed');
   assert.ok(done.finished_at);
 
-  const detail: any = await (await fetch(`${app.url}/api/sessions/${run.session_id}`)).json();
+  const sessionId = (await (await fetch(`${app.url}/api/sessions`)).json() as any)[0].id;
+  const detail: any = await (await fetch(`${app.url}/api/sessions/${sessionId}`)).json();
   assert.equal(detail.session.name, 'INR pay-in');
   assert.equal(detail.runs.length, 1);
-  const inRun = detail.events.filter((e: { run_id: number }) => e.run_id === run.id).map((e: { name: string }) => e.name);
+  const inRun = detail.events.filter((e: { run_id: number }) => e.run_id === run.run_id).map((e: { name: string }) => e.name);
   assert.deepEqual(inRun.sort(), ['finish_run', 'persona', 'record_step', 'record_step', 'start_run']);
   const stepEvent = detail.events.find((e: { name: string; output: string }) => e.name === 'record_step' && e.output.includes('create customer'));
   assert.equal(stepEvent.ok, 0, 'a failed step is a failed event');
   const stored = JSON.stringify(detail);
   for (const secret of ['sk_test_secret', 'sk_url_secret', 'cookie_secret']) assert.ok(!stored.includes(secret), `${secret} never reaches the database`);
   assert.ok(stored.includes('req_1') && stored.includes('page=2'), 'harmless headers and parameters are kept');
-  assert.equal(detail.entities[0].run_id, run.id);
+  assert.equal(detail.entities[0].run_id, run.run_id);
 });
 
 test('requests from other web origins are refused', async (t) => {
