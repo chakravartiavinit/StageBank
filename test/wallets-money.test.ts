@@ -8,7 +8,7 @@ import { faucet } from '../src/chain/faucet.ts';
 import { NETWORKS } from '../src/chain/networks.ts';
 import { ENV, maskSecrets, safeMessage } from '../src/chain/secrets.ts';
 import { ADDR, baseRpc, TX } from './helpers/base-rpc.ts';
-import { hex, mockRpc, uint256, type MockRpc } from './helpers/mock-rpc.ts';
+import { mockRpc, type MockRpc } from './helpers/mock-rpc.ts';
 
 const BASE = NETWORKS['base-sepolia'];
 const SOL = NETWORKS['solana-devnet'];
