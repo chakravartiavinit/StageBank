@@ -255,3 +255,19 @@ test('Solana fund that is not confirmed in time answers pending with the signatu
   assert.equal(out.status, 'pending');
   assert.match(out.explorer_url, /explorer\.solana\.com\/tx\//);
 });
+
+test('Solana fund keeps the signature when the RPC fails during or after the send', async (t) => {
+  const rpc = await solRpc({ funderUsdc: 9_000_000n, lamports: 1_000_000_000n, destinationExists: true });
+  t.after(() => rpc.close());
+  rpc.set('getSignatureStatuses', () => {
+    throw new Error('node is behind');
+  });
+  const out = await solana.fund(SOL, RECIPIENT, 1_000_000n, solEnv(rpc), { confirmTimeoutMs: 50 });
+  assert.equal(out.status, 'pending', 'a failed status lookup is not a failed transfer');
+  assert.ok(out.tx_hash);
+
+  rpc.set('sendTransaction', () => {
+    throw new Error('gateway timeout');
+  });
+  await assert.rejects(solana.fund(SOL, RECIPIENT, 1_000_000n, solEnv(rpc)), /Sending transaction \w{40,} failed.*before you send again/);
+});

@@ -70,7 +70,12 @@ async function confirm(n: SolanaNetwork, signature: Signature, env: NodeJS.Proce
   const rpc = rpcFor(n, env);
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
-    const [status] = (await rpc.getSignatureStatuses([signature]).send()).value;
+    // A failed status lookup says nothing about the transaction: keep polling until the deadline.
+    const status = await rpc
+      .getSignatureStatuses([signature])
+      .send()
+      .then((r) => r.value[0])
+      .catch(() => undefined);
     if (status?.err) throw new Error(`Transaction ${signature} failed on chain: ${JSON.stringify(status.err)}. See ${txUrl(n, signature)}`);
     if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) return true;
     await setTimeout(1_000);
@@ -137,7 +142,12 @@ export async function fund(n: SolanaNetwork, to: string, amount: bigint, env: No
   );
   const signed = await signTransactionMessageWithSigners(message);
   const signature = getSignatureFromTransaction(signed);
-  await rpc.sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: 'base64', preflightCommitment: 'confirmed' }).send();
+  try {
+    await rpc.sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: 'base64', preflightCommitment: 'confirmed' }).send();
+  } catch (err) {
+    // The RPC may have broadcast it before failing; the signature lets the caller check instead of sending again.
+    throw new Error(`Sending transaction ${signature} failed: ${(err as Error).message}. Check ${txUrl(n, signature)} before you send again.`);
+  }
   const confirmed = await confirm(n, signature, env, opts.confirmTimeoutMs);
   return {
     status: confirmed ? ('confirmed' as const) : ('pending' as const),
