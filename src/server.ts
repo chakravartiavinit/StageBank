@@ -177,7 +177,9 @@ export async function startServer({
 
   await new Promise<void>((resolve) => server.listen(port, host, resolve));
   const actualPort = (server.address() as { port: number }).port;
-  const allowed = new Set(allowedHosts ?? ['localhost', '127.0.0.1', `localhost:${actualPort}`, `127.0.0.1:${actualPort}`]);
+  // Port 80 is the only port a browser leaves out of the Host header, so bare names are allowed only there.
+  const defaults = actualPort === 80 ? ['localhost', '127.0.0.1'] : [`localhost:${actualPort}`, `127.0.0.1:${actualPort}`];
+  const allowed = new Set([...defaults, ...(allowedHosts ?? [])]);
   function hostAllowed(h: string | undefined) {
     return h !== undefined && allowed.has(h);
   }
