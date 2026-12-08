@@ -118,6 +118,10 @@ export async function startServer({
     try {
       // Only answer requests addressed to this machine: blocks DNS-rebinding attacks from web pages.
       if (!hostAllowed(req.headers.host)) return sendJson(res, 403, { error: `Host ${req.headers.host} is not allowed` });
+      // Browsers send Origin on cross-site requests. Refuse other sites, so a web page cannot call tools (CSRF).
+      if (req.headers.origin && !originAllowed(req.headers.origin)) {
+        return sendJson(res, 403, { error: `Origin ${req.headers.origin} is not allowed` });
+      }
 
       const url = new URL(req.url ?? '/', 'http://localhost');
       const path = url.pathname;
@@ -176,6 +180,13 @@ export async function startServer({
   const allowed = new Set(allowedHosts ?? ['localhost', '127.0.0.1', `localhost:${actualPort}`, `127.0.0.1:${actualPort}`]);
   function hostAllowed(h: string | undefined) {
     return h !== undefined && allowed.has(h);
+  }
+  function originAllowed(origin: string) {
+    try {
+      return allowed.has(new URL(origin).host);
+    } catch {
+      return false;
+    }
   }
 
   return {

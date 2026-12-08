@@ -68,3 +68,16 @@ test('a run files its steps, executes HTTP calls and masks secret headers', asyn
   assert.doesNotMatch(JSON.stringify(detail), /sk_test_secret/, 'the secret never reaches the database');
   assert.equal(detail.entities[0].run_id, run.id);
 });
+
+test('requests from other web origins are refused', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'stagebank-test-'));
+  const app = await startServer({ port: 0, dataDir: dir });
+  t.after(async () => {
+    await app.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const post = (origin: string) =>
+    fetch(`${app.url}/api/tools/persona`, { method: 'POST', headers: { origin, 'content-type': 'text/plain' }, body: '{}' });
+  assert.equal((await post('https://evil.example')).status, 403);
+  assert.equal((await post(app.url)).status, 200);
+});
