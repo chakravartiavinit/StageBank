@@ -133,7 +133,8 @@ export async function startServer({
       if (req.method === 'GET' && path === '/api/tools') return sendJson(res, 200, toolList);
       if (req.method === 'GET' && path === '/api/events') {
         const run = param('run');
-        return sendJson(res, 200, db.events({ sessionId: param('session'), runId: run ? Number(run) : null, limit: Number(param('limit') ?? 200) }));
+        const limit = Math.min(Math.max(Math.trunc(Number(param('limit'))) || 200, 1), 1000);
+        return sendJson(res, 200, db.events({ sessionId: param('session'), runId: run ? Number(run) || null : null, limit }));
       }
       if (req.method === 'GET' && path === '/api/sessions') return sendJson(res, 200, db.sessions());
       const sessionMatch = req.method === 'GET' && path.match(/^\/api\/sessions\/([\w-]+)$/);
