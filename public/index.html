@@ -5,128 +5,276 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stagebank</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#f2f4f7);--mute:light-dark(#5b6470,#a2abb6);--rule:light-dark(#e3e6ea,#262b33);--panel:light-dark(#f6f7f9,#151a21);--accent:#00a05a;--bad:#e6261f}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#f2f4f7);--mute:light-dark(#5b6470,#a2abb6);--rule:light-dark(#e3e6ea,#262b33);--panel:light-dark(#f6f7f9,#151a21);--accent:light-dark(#007a45,#2fbf71);--bad:light-dark(#c4201a,#ff6b63)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;padding:18px max(4vw,16px);border-bottom:1px solid var(--rule)}
 header h1{margin:0;font-size:22px;letter-spacing:-.01em}
-header span{color:var(--mute);font-size:14px}
+header h1 a{text-decoration:none}
+nav{display:flex;gap:14px;font-size:14px}
+nav a{color:var(--mute);text-decoration:none;font-weight:600}
+nav a[aria-current=page]{color:var(--ink)}
 #status{margin-left:auto;font-size:13px;font-weight:600}
 main{display:grid;grid-template-columns:280px minmax(0,1fr) minmax(0,420px);gap:20px;padding:20px max(4vw,16px)}
+main.two{grid-template-columns:minmax(0,1fr) minmax(0,420px)}
 section h2{font-size:15px;margin:0 0 10px}
+section+section h2{margin-top:0}
+.stack{display:grid;gap:20px;align-content:start}
 .panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px}
-.session{padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.session{display:block;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px;text-decoration:none}
+.session:last-child,.run:last-child{border-bottom:0}
 .session b{display:block}
 .session small,.muted{color:var(--mute)}
+.run{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.run p{flex-basis:100%;margin:0;color:var(--mute)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--rule)}
 td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.sum{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td:first-child,td:nth-child(2){white-space:nowrap}
 tr.ev{cursor:pointer}tr.ev:hover,tr.sel{background:var(--panel)}
-.kind{font-size:12px;font-weight:700;padding:1px 7px;border-radius:4px;background:var(--rule)}
+tr.group td{font-weight:700;background:var(--panel);font-size:13px}
+.kind{font-size:12px;font-weight:700;padding:1px 7px;border-radius:4px;background:var(--rule);white-space:nowrap}
+.kind.passed{background:var(--accent);color:var(--bg)}
+.kind.failed,.kind.aborted{background:var(--bad);color:var(--bg)}
 .invalid{color:var(--bad);font-weight:600}
 pre{margin:0;font-size:12.5px;line-height:1.5;overflow:auto;max-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}
 form{display:grid;gap:8px;margin-bottom:12px}
 label{font-size:13px;color:var(--mute);display:grid;gap:3px}
-select,button{font:inherit;padding:7px 9px;border-radius:7px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+label.check{display:flex;gap:6px;align-items:center}
+select,input,textarea,button{font:inherit;padding:7px 9px;border-radius:7px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+textarea{font-family:ui-monospace,monospace;font-size:13px;min-height:64px}
 button{background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+button:disabled{opacity:.6;cursor:progress}
 .scroll{overflow-x:auto}
-@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}}
+.desc{font-size:13px;color:var(--mute);margin:0}
+@media(max-width:1100px){main,main.two{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header>
-  <h1>Stagebank</h1>
-  <span>Local test sessions for payment flows</span>
-  <span id="status">Connecting…</span>
+  <h1><a href="#/">Stagebank</a></h1>
+  <nav aria-label="Main">
+    <a href="#/" data-route="overview">Overview</a>
+    <a href="#/playground" data-route="playground">Playground</a>
+  </nav>
+  <span id="status" role="status">Connecting…</span>
 </header>
-<main>
-  <section>
-    <h2>Sessions</h2>
-    <div id="sessions" class="panel"><span class="muted">No sessions yet. Connect an agent to /mcp.</span></div>
-  </section>
-  <section>
-    <h2>Live events</h2>
-    <div class="scroll"><table>
-      <thead><tr><th>Time</th><th>Kind</th><th>Name</th><th>Session</th><th>Summary</th></tr></thead>
-      <tbody id="events"><tr><td colspan="5" class="muted">Waiting for the first event.</td></tr></tbody>
-    </table></div>
-  </section>
-  <section>
-    <h2>Playground</h2>
-    <div class="panel">
-      <form id="gen">
-        <label for="city">City<select id="city"><option value="">Any</option></select></label>
-        <label for="invalid">Case<select id="invalid"><option value="">Valid persona</option></select></label>
-        <button type="submit">Generate persona</button>
-      </form>
-      <pre id="detail" class="muted">Pick an event or generate a persona to see it here.</pre>
-    </div>
-  </section>
-</main>
+<main id="view"></main>
 <script type="module">
 const $ = (id) => document.getElementById(id);
-const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-const events = [];
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids.flat().filter((k) => k != null && k !== false));
+  return e;
+};
+const parse = (s) => { try { return JSON.parse(s ?? 'null'); } catch { return s; } };
+const time = (ts) => new Date(ts).toLocaleTimeString();
+const getJson = async (url) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `${res.status} ${res.statusText}`);
+  return res.json();
+};
 
-for (const c of ['Mumbai', 'Pune', 'Bengaluru', 'Delhi', 'Chennai', 'Hyderabad', 'Kolkata']) $('city').append(new Option(c, c));
-for (const c of ['dob_under_18', 'pincode_city_mismatch', 'phone_wrong_length', 'pan_bad_format', 'email_no_tld']) $('invalid').append(new Option(c.replaceAll('_', ' '), c));
-
+// One line per event, so a reader can scan a session without opening each call.
 function summary(ev) {
-  const out = JSON.parse(ev.output ?? 'null');
-  if (ev.name === 'persona' && out) return `${out.name.full}, ${out.address.city} ${out.address.pincode}${out.expect === 'invalid' ? ' · invalid: ' + out.invalid_case : ''}`;
-  if (ev.kind === 'session') return JSON.parse(ev.input ?? 'null')?.name ?? 'client';
-  return '';
+  const out = parse(ev.output);
+  const input = parse(ev.input);
+  if (ev.ok === 0 && out?.error) return out.error;
+  if (ev.kind === 'session') return input?.name ?? 'client';
+  if (!out || typeof out !== 'object') return '';
+  if (ev.name === 'persona') return `${out.name?.full}, ${out.address?.city}${out.expect === 'invalid' ? ' · invalid: ' + out.invalid_case : ''}`;
+  if (ev.name === 'record_step') return `${out.step}: ${out.request?.method} ${out.request?.url} → ${out.response?.status}${out.reason ? ' · ' + out.reason : ''}`;
+  if (ev.name === 'name_session') return out.name;
+  if (ev.name === 'start_run') return `${out.flow}${out.scenario ? ' / ' + out.scenario : ''}`;
+  if (ev.name === 'finish_run') return `${out.status}${out.summary ? ': ' + out.summary : ''}`;
+  if (out.expect === 'invalid') return `invalid: ${out.invalid_case}`;
+  if (out.address && out.network) return `${out.network} ${out.address}`;
+  if (out.tx_hash) return `${out.network ?? ''} tx ${out.tx_hash}`;
+  if (out.value) return `${out.type ?? ''} ${out.value}`;
+  return Object.keys(out).slice(0, 4).join(', ');
 }
 
-function renderEvents() {
-  $('events').replaceChildren(...events.map((ev) => {
-    const tr = el('tr', null, 'ev');
-    const text = summary(ev);
-    tr.append(el('td', new Date(ev.ts).toLocaleTimeString()), el('td'), el('td', ev.name), el('td', ev.session_id ? ev.session_id.slice(0, 8) : 'dashboard', 'muted'), el('td', text, text.includes('invalid') ? 'invalid' : ''));
-    tr.children[1].append(el('span', ev.kind, 'kind'));
-    tr.onclick = () => {
-      document.querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel'));
-      tr.classList.add('sel');
-      $('detail').className = '';
-      $('detail').textContent = JSON.stringify({ ...ev, input: JSON.parse(ev.input), output: JSON.parse(ev.output) }, null, 2);
+function showDetail(obj) {
+  $('detail').className = '';
+  $('detail').textContent = JSON.stringify(obj, null, 2);
+}
+
+function eventRow(ev, withSession) {
+  const text = summary(ev);
+  const tr = el('tr', { class: 'ev', tabindex: 0 },
+    el('td', {}, time(ev.ts)),
+    el('td', {}, el('span', { class: 'kind' }, ev.kind)),
+    el('td', {}, ev.name),
+    withSession && el('td', { class: 'muted' }, ev.session_id ? el('a', { href: `#/session/${ev.session_id}` }, ev.session_id.slice(0, 8)) : 'dashboard'),
+    el('td', { class: `sum ${ev.ok === 0 || text.includes('invalid') ? 'invalid' : ''}`, title: text }, text));
+  tr.onclick = tr.onkeydown = (e) => {
+    if (e.type === 'keydown' && e.key !== 'Enter') return;
+    document.querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel'));
+    tr.classList.add('sel');
+    showDetail({ ...ev, input: parse(ev.input), output: parse(ev.output) });
+  };
+  return tr;
+}
+
+const detailPanel = (hint) => el('section', {}, el('h2', {}, 'Detail'), el('div', { class: 'panel' }, el('pre', { id: 'detail', class: 'muted' }, hint)));
+const failed = (err) => el('p', { class: 'invalid' }, `Could not load: ${err.message}`);
+
+// Views. Each returns the nodes for <main> and an optional handler for live events.
+const views = {
+  async overview() {
+    const sessionsBox = el('div', { class: 'panel' }, el('span', { class: 'muted' }, 'Loading…'));
+    const tbody = el('tbody', {}, el('tr', {}, el('td', { colspan: 5, class: 'muted' }, 'Loading…')));
+    const events = [];
+    const render = () => tbody.replaceChildren(...(events.length ? events.map((e) => eventRow(e, true)) : [el('tr', {}, el('td', { colspan: 5, class: 'muted' }, 'Waiting for the first event. Connect an agent to /mcp.'))]));
+    const loadSessions = async () => {
+      try {
+        const list = await getJson('/api/sessions');
+        sessionsBox.replaceChildren(...(list.length ? list.map((s) => el('a', { class: 'session', href: `#/session/${s.id}` },
+          el('b', {}, s.name ?? s.client ?? 'Unknown client'),
+          el('small', {}, `${s.name ? s.client + ' · ' : ''}${new Date(s.started_at).toLocaleString()} · ${s.events} events`))) : [el('span', { class: 'muted' }, 'No sessions yet. Connect an agent to /mcp.')]));
+      } catch (err) { sessionsBox.replaceChildren(failed(err)); }
     };
-    return tr;
-  }));
-}
+    try { events.push(...(await getJson('/api/events'))); render(); } catch (err) { tbody.replaceChildren(el('tr', {}, el('td', { colspan: 5 }, failed(err)))); }
+    loadSessions();
+    return {
+      nodes: [
+        el('section', {}, el('h2', {}, 'Sessions'), sessionsBox),
+        el('section', {}, el('h2', {}, 'Live events'), el('div', { class: 'scroll' }, el('table', {},
+          el('thead', {}, el('tr', {}, ...['Time', 'Kind', 'Name', 'Session', 'Summary'].map((h) => el('th', {}, h)))), tbody))),
+        detailPanel('Pick an event to see its input and output.'),
+      ],
+      onEvent(ev) { events.unshift(ev); events.length = Math.min(events.length, 500); render(); loadSessions(); },
+    };
+  },
 
-async function loadSessions() {
-  const list = await (await fetch('/api/sessions')).json();
-  if (!list.length) return;
-  $('sessions').replaceChildren(...list.map((s) => {
-    const d = el('div', null, 'session');
-    d.append(el('b', s.client ?? 'Unknown client'), el('small', `${new Date(s.started_at).toLocaleString()} · ${s.events} events · ${s.id.slice(0, 8)}`));
-    return d;
-  }));
-}
+  async session(id) {
+    let data;
+    try { data = await getJson(`/api/sessions/${encodeURIComponent(id)}`); }
+    catch (err) { return { nodes: [el('section', {}, el('h2', {}, 'Session'), failed(err), el('a', { href: '#/' }, 'Back to overview'))] }; }
+    const { session, runs, entities } = data;
+    const events = data.events.reverse(); // oldest first reads like a timeline
+    const runName = (rid) => { const r = runs.find((x) => x.id === rid); return r ? `Run ${r.id}: ${r.flow}${r.scenario ? ' / ' + r.scenario : ''}` : 'Outside a run'; };
+    const tbody = el('tbody');
+    const render = () => {
+      const rows = [];
+      let current;
+      for (const ev of events) {
+        if (ev.run_id !== current) { current = ev.run_id; rows.push(el('tr', { class: 'group' }, el('td', { colspan: 4 }, runName(current)))); }
+        rows.push(eventRow(ev, false));
+      }
+      tbody.replaceChildren(...(rows.length ? rows : [el('tr', {}, el('td', { colspan: 4, class: 'muted' }, 'No events yet.'))]));
+    };
+    render();
+    const runsBox = el('div', { class: 'panel' }, ...(runs.length ? runs.map((r) => el('div', { class: 'run' },
+      el('span', { class: `kind ${r.status}` }, r.status), el('b', {}, `${r.flow}${r.scenario ? ' / ' + r.scenario : ''}`),
+      el('small', { class: 'muted' }, new Date(r.started_at).toLocaleTimeString()), r.summary && el('p', {}, r.summary))) : [el('span', { class: 'muted' }, 'No runs. The agent starts one with start_run.')]));
+    const dataBox = el('div', { class: 'panel scroll' });
+    const renderData = (list) => dataBox.replaceChildren(list.length
+      ? el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Kind'), el('th', {}, 'Label'), el('th', {}, 'Run'))),
+          el('tbody', {}, ...list.map((en) => {
+            const tr = el('tr', { class: 'ev', tabindex: 0 }, el('td', {}, el('span', { class: 'kind' }, en.kind)), el('td', {}, en.label), el('td', { class: 'muted' }, en.run_id ?? '–'));
+            tr.onclick = () => showDetail(parse(en.data));
+            return tr;
+          })))
+      : el('span', { class: 'muted' }, 'No generated data yet.'));
+    renderData(entities);
+    return {
+      cls: 'two',
+      nodes: [
+        el('div', { class: 'stack' },
+          el('section', {}, el('h2', {}, session.name ?? session.client ?? 'Session'),
+            el('p', { class: 'desc' }, `${session.client ?? 'Unknown client'} · started ${new Date(session.started_at).toLocaleString()} · ${session.id}`)),
+          el('section', {}, el('h2', {}, 'Runs'), runsBox),
+          el('section', {}, el('h2', {}, 'Timeline'), el('div', { class: 'scroll' }, el('table', {},
+            el('thead', {}, el('tr', {}, ...['Time', 'Kind', 'Name', 'Summary'].map((h) => el('th', {}, h)))), tbody)))),
+        el('div', { class: 'stack' }, el('section', {}, el('h2', {}, 'Generated data'), dataBox), detailPanel('Pick an event or a generated item to see it here.')),
+      ],
+      async onEvent(ev) {
+        if (ev.session_id !== id) return;
+        // A run change redraws the page so status badges stay right; other events append in place.
+        if (ev.name === 'start_run' || ev.name === 'finish_run') return route();
+        events.push(ev);
+        render();
+        try { renderData((await getJson(`/api/sessions/${encodeURIComponent(id)}`)).entities); } catch {}
+      },
+    };
+  },
 
-events.push(...(await (await fetch('/api/events')).json()));
-if (events.length) renderEvents();
-loadSessions();
+  async playground() {
+    let tools;
+    try { tools = await getJson('/api/tools'); } catch (err) { return { nodes: [failed(err)] }; }
+    // Run tools (record_step, start_run, ...) need an MCP session; the playground offers the rest.
+    tools = tools.filter((t) => !['name_session', 'start_run', 'record_step', 'finish_run'].includes(t.name));
+    const select = el('select', { id: 'tool' }, ...tools.map((t) => el('option', { value: t.name }, t.title ?? t.name)));
+    const fields = el('div', { class: 'stack', style: 'gap:8px' });
+    const desc = el('p', { class: 'desc' });
+    const button = el('button', { type: 'submit' }, 'Run');
+    const tool = () => tools.find((t) => t.name === select.value);
+    const renderFields = () => {
+      const t = tool();
+      desc.textContent = t.description;
+      fields.replaceChildren(...Object.entries(t.inputSchema.properties ?? {}).map(([name, s]) => {
+        const required = t.inputSchema.required?.includes(name) && s.default === undefined;
+        const label = `${name}${required ? ' (required)' : ''}`;
+        const id = `f-${name}`;
+        const help = s.description ? el('small', {}, s.description) : null;
+        if (s.enum) return el('label', { for: id }, label, el('select', { id, name }, el('option', { value: '' }, s.default !== undefined ? `Default (${s.default})` : 'Any'), ...s.enum.map((v) => el('option', { value: v }, String(v)))), help);
+        if (s.type === 'boolean') return el('label', { class: 'check' }, el('input', { type: 'checkbox', id, name }), label);
+        if (s.type === 'integer' || s.type === 'number') return el('label', { for: id }, label, el('input', { type: 'number', id, name, 'data-type': 'number' }), help);
+        if (s.type === 'object' || s.type === 'array' || !s.type) return el('label', { for: id }, label, el('textarea', { id, name, 'data-type': 'json', placeholder: 'JSON' }), help);
+        return el('label', { for: id }, label, el('input', { id, name }), help);
+      }));
+    };
+    select.onchange = renderFields;
+    renderFields();
+    const form = el('form', {}, el('label', { for: 'tool' }, 'Tool', select), desc, fields, button);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const body = {};
+      try {
+        for (const input of fields.querySelectorAll('[name]')) {
+          if (input.type === 'checkbox') { if (input.checked) body[input.name] = true; continue; }
+          if (input.value === '') continue;
+          body[input.name] = input.dataset.type === 'number' ? Number(input.value) : input.dataset.type === 'json' ? JSON.parse(input.value) : input.value;
+        }
+      } catch { return showDetail({ error: 'A JSON field is not valid JSON.' }); }
+      button.disabled = true; button.textContent = 'Running…';
+      try {
+        const res = await fetch(`/api/tools/${select.value}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        showDetail(await res.json());
+      } catch (err) { showDetail({ error: err.message }); }
+      finally { button.disabled = false; button.textContent = 'Run'; }
+    };
+    return { cls: 'two', nodes: [el('section', {}, el('h2', {}, 'Playground'), el('div', { class: 'panel' }, form)), detailPanel('Pick a tool, fill in the fields and run it. Results are recorded like any other call.')] };
+  },
+};
+
+let active;
+async function route() {
+  const [, name = '', arg] = location.hash.match(/^#\/([\w-]*)\/?(.*)$/) ?? [];
+  const key = name === 'session' && arg ? 'session' : name === 'playground' ? 'playground' : 'overview';
+  document.querySelectorAll('nav a').forEach((a) => a.dataset.route === key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const view = await views[key](decodeURIComponent(arg ?? ''));
+  active = view;
+  $('view').className = view.cls ?? '';
+  $('view').replaceChildren(...view.nodes);
+}
+addEventListener('hashchange', route);
+await route();
 
 const stream = new EventSource('/events');
 stream.onopen = () => { $('status').textContent = 'Live'; $('status').style.color = 'var(--accent)'; };
 stream.onerror = () => { $('status').textContent = 'Disconnected, retrying…'; $('status').style.color = 'var(--bad)'; };
-stream.onmessage = (m) => {
-  events.unshift(JSON.parse(m.data));
-  events.length = Math.min(events.length, 500);
-  renderEvents();
-  loadSessions();
-};
-
-$('gen').onsubmit = async (e) => {
-  e.preventDefault();
-  const body = {};
-  if ($('city').value) body.city = $('city').value;
-  if ($('invalid').value) body.invalid = $('invalid').value;
-  const res = await fetch('/api/tools/persona', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  $('detail').className = '';
-  $('detail').textContent = JSON.stringify(await res.json(), null, 2);
-};
+stream.onmessage = (m) => active?.onEvent?.(JSON.parse(m.data));
 </script>
 </body>
 </html>
