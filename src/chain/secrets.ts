@@ -65,6 +65,14 @@ export function maskSecrets(text: string, extra: string[] = [], env: NodeJS.Proc
     );
 }
 
+/** Readable text of a thrown value. Solana SDK errors hide the RPC's own message in `context`, so prefer that. */
+export function errorText(err: unknown): string {
+  const server = (err as { context?: { __serverMessage?: unknown } } | null)?.context?.__serverMessage;
+  if (typeof server === 'string' && server) return server;
+  const http = (err as { context?: { statusCode?: unknown; message?: unknown } } | null)?.context;
+  if (typeof http?.statusCode === 'number') return `RPC answered HTTP ${http.statusCode}${typeof http.message === 'string' ? ` ${http.message}` : ''}`;
+  return err instanceof Error ? err.message : String(err);
+}
+
 /** Message of any thrown value with secrets removed. */
-export const safeMessage = (err: unknown, extra: string[] = [], env: NodeJS.ProcessEnv = process.env) =>
-  maskSecrets(err instanceof Error ? err.message : String(err), extra, env);
+export const safeMessage = (err: unknown, extra: string[] = [], env: NodeJS.ProcessEnv = process.env) => maskSecrets(errorText(err), extra, env);

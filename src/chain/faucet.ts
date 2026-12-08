@@ -1,6 +1,6 @@
 import { addressUrl, RefusedError, type Network } from './networks.ts';
 import * as solana from './solana.ts';
-import { ENV, maskSecrets } from './secrets.ts';
+import { ENV, maskSecrets, safeMessage } from './secrets.ts';
 
 const CIRCLE_FAUCET_API = 'https://api.circle.com/v1/faucet/drips';
 const BLOCKCHAIN: Record<string, string> = { 'base-sepolia': 'BASE-SEPOLIA', 'ethereum-sepolia': 'ETH-SEPOLIA', 'solana-devnet': 'SOL-DEVNET' };
@@ -60,7 +60,7 @@ async function circleDrip(n: Network, address: string, env: NodeJS.ProcessEnv, f
     const text = maskSecrets(await res.text().catch(() => ''), [key], env).slice(0, 300);
     return { what: 'Circle faucet API', ok: false, detail: `Circle answered HTTP ${res.status}${text ? `: ${text}` : ''}. Check ${ENV.circleKey} and that your Circle account may call /v1/faucet/drips.` };
   } catch (err) {
-    return { what: 'Circle faucet API', ok: false, detail: maskSecrets((err as Error).message, [key], env) };
+    return { what: 'Circle faucet API', ok: false, detail: safeMessage(err, [key], env) };
   }
 }
 
