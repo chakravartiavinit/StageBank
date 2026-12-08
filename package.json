@@ -4,18 +4,22 @@
   "description": "LocalStack for stablecoin neobanks. Test any payment flow without moving real money.",
   "type": "module",
   "bin": {
-    "stagebank": "src/cli.js"
+    "stagebank": "dist/cli.js"
   },
   "files": [
-    "src",
+    "dist",
     "public"
   ],
   "scripts": {
-    "start": "node src/cli.js up",
-    "test": "node --test"
+    "start": "node src/cli.ts up",
+    "dev": "node --watch src/cli.ts up",
+    "test": "node --test 'test/**/*.test.ts'",
+    "typecheck": "tsc",
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.18"
   },
   "repository": {
     "type": "git",
@@ -33,5 +37,9 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
   }
 }

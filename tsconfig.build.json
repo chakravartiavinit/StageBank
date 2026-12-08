@@ -1,0 +1,11 @@
+{
+  // Emits dist/ for the npm package. Node refuses to strip types inside node_modules.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}

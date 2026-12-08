@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { startServer } from '../src/server.js';
-import { persona } from '../src/persona.js';
+import { startServer } from '../src/server.ts';
+import { persona } from '../src/persona.ts';
 
 test('persona fields agree and follow Indian formats', () => {
   const today = new Date('2026-12-09T00:00:00Z');
@@ -35,7 +35,7 @@ test('invalid cases break exactly the named field', () => {
   assert.doesNotMatch(persona({ seed: 3, invalid: 'phone_wrong_length', today }).phone, /^\+91[6-9]\d{9}$/);
   assert.doesNotMatch(persona({ seed: 3, invalid: 'pan_bad_format', today }).pan, /^[A-Z]{5}\d{4}[A-Z]$/);
   assert.equal(persona({ seed: 3, invalid: 'dob_under_18', today }).dob, '2009-12-09');
-  assert.throws(() => persona({ country: 'US' }), /not supported/);
+  assert.throws(() => persona({ country: 'XX' }), /not supported/);
 });
 
 test('an MCP tool call is recorded under its session and visible to the dashboard API', async () => {
@@ -48,18 +48,26 @@ test('an MCP tool call is recorded under its session and visible to the dashboar
     assert.deepEqual(tools.map((t) => t.name), ['persona']);
 
     const res = await client.callTool({ name: 'persona', arguments: { city: 'Mumbai', seed: 1 } });
-    assert.equal(JSON.parse(res.content[0].text).address.city, 'Mumbai');
+    const [content] = res.content as { text: string }[];
+    assert.equal(JSON.parse(content.text).address.city, 'Mumbai');
 
-    const events = await (await fetch(`${app.url}/api/events`)).json();
-    const call = events.find((e) => e.kind === 'tool' && e.name === 'persona');
+    const events = await getJson(`${app.url}/api/events`);
+    const call = events.find((e: any) => e.kind === 'tool' && e.name === 'persona');
     assert.ok(call.session_id, 'tool event carries the MCP session id');
 
-    const sessions = await (await fetch(`${app.url}/api/sessions`)).json();
+    const sessions = await getJson(`${app.url}/api/sessions`);
     assert.equal(sessions[0].client, 'smoke-test');
     assert.equal(sessions[0].id, call.session_id);
 
-    const bad = await fetch(`${app.url}/api/persona`, { method: 'POST', body: JSON.stringify({ city: 'Atlantis' }) });
+    const detail = await getJson(`${app.url}/api/sessions/${call.session_id}`);
+    assert.equal(detail.entities[0].kind, 'persona', 'generated data is saved as an entity');
+
+    const viaRest = await fetch(`${app.url}/api/tools/persona`, { method: 'POST', body: JSON.stringify({ city: 'Pune', seed: 1 }) });
+    assert.equal(((await viaRest.json()) as any).address.city, 'Pune');
+    const bad = await fetch(`${app.url}/api/tools/persona`, { method: 'POST', body: JSON.stringify({ city: 'Atlantis' }) });
     assert.equal(bad.status, 400);
+    const listed = await getJson(`${app.url}/api/tools`);
+    assert.equal(listed[0].inputSchema.type, 'object');
 
     assert.equal(await statusWithHost(app.url, 'evil.example'), 403, 'requests for other hosts are refused');
   } finally {
@@ -69,9 +77,9 @@ test('an MCP tool call is recorded under its session and visible to the dashboar
   }
 });
 
-function statusWithHost(base, host) {
+function statusWithHost(base: string, host: string) {
   const { hostname, port } = new URL(base);
-  return new Promise((resolve, reject) => {
+  return new Promise<number | undefined>((resolve, reject) => {
     request({ hostname, port, path: '/health', headers: { host } }, (res) => {
       res.resume();
       resolve(res.statusCode);
@@ -79,4 +87,9 @@ function statusWithHost(base, host) {
       .on('error', reject)
       .end();
   });
+}
+
+// Test-only: API responses are checked field by field, so loose typing is fine here.
+async function getJson(url: string): Promise<any> {
+  return (await fetch(url)).json();
 }

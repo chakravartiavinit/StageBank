@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { startServer } from './server.js';
+import { startServer } from './server.ts';
 
 const [command = 'up'] = process.argv.slice(2);
 if (command !== 'up') {

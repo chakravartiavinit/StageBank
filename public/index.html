@@ -123,7 +123,7 @@ $('gen').onsubmit = async (e) => {
   const body = {};
   if ($('city').value) body.city = $('city').value;
   if ($('invalid').value) body.invalid = $('invalid').value;
-  const res = await fetch('/api/persona', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch('/api/tools/persona', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   $('detail').className = '';
   $('detail').textContent = JSON.stringify(await res.json(), null, 2);
 };
