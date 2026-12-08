@@ -136,7 +136,7 @@ export const CATALOG: CatalogEntry[] = [
     formats: ['pan'],
     examples: [PAN],
   }),
-  personaEntry('ids.ssn', 'US SSN in a non-issued test range.', ['ssn', 'social_security_number', 'social_security_no', 'ssn_number'], {
+  personaEntry('ids.ssn', 'US SSN with a valid structure (never-issued areas excluded).', ['ssn', 'social_security_number', 'social_security_no', 'ssn_number'], {
     countries: ['US'],
     formats: ['ssn'],
     examples: [SSN],
@@ -183,7 +183,7 @@ export const CATALOG: CatalogEntry[] = [
     args: { type: 'ssn' },
     output: 'value',
     countries: ['US'],
-    description: 'US SSN in a non-issued test range.',
+    description: 'US SSN with a valid structure (never-issued areas excluded).',
     names: ['ssn', 'social_security_number', 'social_security_no', 'ssn_number'],
     weak: GENERIC_TAX_ID,
     formats: ['ssn'],
@@ -197,7 +197,7 @@ export const CATALOG: CatalogEntry[] = [
     countries: ['US'],
     description: 'US ITIN with a valid structure.',
     names: ['itin', 'itin_number', 'individual_taxpayer_identification_number'],
-    examples: [{ pattern: '^9[0-9]{2}-[7-9][0-9]-[0-9]{4}$', confidence: 0.85 }],
+    examples: [{ pattern: '^9[0-9]{2}-[5-9][0-9]-[0-9]{4}$', confidence: 0.85 }],
   },
   {
     id: 'kyc_ids(type=ein).value',
