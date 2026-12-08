@@ -100,9 +100,9 @@
   },
   "rules": {
     "synthetic_names": {
-      "rule": "Names are common US given names and surnames (SSA baby names, Census surnames) picked by StageBank; every persona is synthetic and not a real person",
-      "source": "SSA popular baby names; US Census frequently occurring surnames",
-      "url": "https://www.census.gov/topics/population/genealogy/data/2010_surnames.html",
+      "rule": "Names are common US given names and surnames picked by StageBank; every persona is synthetic and not a real person",
+      "source": "StageBank curated list",
+      "url": "https://github.com/chakravartiavinit/StageBank",
       "checked": "2026-12-09"
     },
     "phone_format": {
