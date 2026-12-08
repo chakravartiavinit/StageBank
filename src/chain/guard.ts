@@ -13,9 +13,10 @@ export async function jsonRpc<T>(url: string, method: string, params: unknown[] 
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!res.ok) throw new Error(`RPC ${method} answered HTTP ${res.status}.`);
-  const body = (await res.json()) as { result?: T; error?: { message?: string } };
+  // Some RPCs answer errors with a non-200 status and still explain themselves in the JSON body, so read it first.
+  const body = (await res.json().catch(() => ({}))) as { result?: T; error?: { message?: string } };
   if (body.error) throw new Error(`RPC ${method} failed: ${body.error.message ?? 'unknown error'}`);
+  if (!res.ok) throw new Error(`RPC ${method} answered HTTP ${res.status}.`);
   return body.result as T;
 }
 
