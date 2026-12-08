@@ -12,7 +12,8 @@ export const balanceOf = (n: Network, address: string, env: NodeJS.ProcessEnv = 
   n.chain === 'evm' ? evm.balance(n, address, env) : solana.balance(n, address, env);
 
 /**
- * Poll until the address holds at least `amount` more USDC (base units) than when the call began, or the timeout passes.
+ * Poll until the address holds at least `amount` more USDC (base units) than the baseline, or the timeout passes.
+ * The baseline is the balance when the call began, or `sinceBalance` when the deposit may already be on its way.
  * Short blips from a public RPC are retried; a mainnet refusal is not.
  */
 export async function waitForDeposit(
@@ -22,13 +23,15 @@ export async function waitForDeposit(
   timeoutSeconds: number,
   env: NodeJS.ProcessEnv = process.env,
   intervalMs = POLL_MS,
+  sinceBalance?: bigint,
 ) {
   const seconds = Math.min(Math.max(timeoutSeconds, 1), MAX_TIMEOUT_SECONDS);
-  const start = await balanceOf(n, address, env);
+  const first = await balanceOf(n, address, env);
+  const start = sinceBalance === undefined ? first : { ...first, usdcRaw: sinceBalance };
   // Marker so we can list the transfers that arrived afterwards (best effort).
   const marker = await (n.chain === 'evm' ? evm.currentPosition(n, env) : solana.latestSignature(n, address, env)).catch(() => undefined);
   const deadline = Date.now() + seconds * 1000;
-  let now = start;
+  let now = first;
   for (;;) {
     if (now.usdcRaw - start.usdcRaw >= amount) {
       const tx_hashes = await (n.chain === 'evm'

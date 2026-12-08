@@ -125,6 +125,16 @@ test('wait_for_deposit returns when the balance rises by the amount and lists th
   assert.deepEqual('tx_hashes' in out && out.tx_hashes, [TX]);
 });
 
+test('wait_for_deposit counts from since_balance, so a deposit made just before the call is found', async (t) => {
+  const rpc = await baseRpc({ usdc: 4_000_000n, eth: 0n });
+  t.after(() => rpc.close());
+  const out = await waitForDeposit(BASE, ADDR, 3_000_000n, 1, { STAGEBANK_RPC_BASE_SEPOLIA: rpc.url }, 20, 1_000_000n);
+  assert.equal(out.received, true);
+  assert.equal(out.increase, '3');
+  const without = await waitForDeposit(BASE, ADDR, 3_000_000n, 1, { STAGEBANK_RPC_BASE_SEPOLIA: rpc.url }, 20);
+  assert.equal(without.received, false, 'without a baseline the earlier deposit is not counted');
+});
+
 test('wait_for_deposit stops at the timeout and ignores smaller deposits', async (t) => {
   const state = { usdc: 1_000_000n, eth: 0n };
   const rpc = await baseRpc(state);

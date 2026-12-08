@@ -126,6 +126,16 @@ test('a reverted fund keeps its transaction hash in the error the caller sees', 
   assert.ok(JSON.stringify(reverted.body).includes(TX), 'the reverted transfer hash is in the error');
 });
 
+test('wait_for_deposit accepts since_balance as the baseline', async (t) => {
+  const rpc = await baseRpc({ usdc: 4_000_000n, eth: 0n });
+  t.after(() => rpc.close());
+  const { call } = await setup(t, { base: rpc });
+  const found = await call('wait_for_deposit', { network: 'base-sepolia', address: ADDR, amount: '3', since_balance: '1', timeout_seconds: 1 });
+  assert.equal(found.body.received, true);
+  assert.equal(found.body.increase, '3');
+  assert.equal((await call('wait_for_deposit', { network: 'base-sepolia', address: ADDR, amount: '3', since_balance: '-1', timeout_seconds: 1 })).status, 400);
+});
+
 test('secrets are parsed from every accepted form and masked in messages', () => {
   assert.equal(parseEvmKey('AB'.repeat(32)), EVM_KEY);
   assert.throws(() => parseEvmKey('nope'), /32 bytes of hex/);

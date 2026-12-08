@@ -21,9 +21,9 @@ async function guarded<T>(fn: () => Promise<T> | T, secrets: string[] = []): Pro
   }
 }
 
-function usdcAmount(value: string | number): bigint {
+function usdcAmount(value: string | number, allowZero = false): bigint {
   try {
-    return parseUsdc(value);
+    return parseUsdc(value, { allowZero });
   } catch (err) {
     throw new ToolError((err as Error).message);
   }
@@ -157,19 +157,21 @@ export default [
     name: 'wait_for_deposit',
     title: 'Wait for a USDC deposit',
     description:
-      'Wait until the USDC balance of an address goes up by `amount` (counted from when this call starts) or the timeout passes. ' +
+      'Wait until the USDC balance of an address goes up by `amount` or the timeout passes. It counts from the balance when this call starts; pass `since_balance` (a balance you read earlier) to count from that instead, so a deposit that landed just before this call is not missed. ' +
       `Default timeout ${DEFAULT_TIMEOUT_SECONDS}s, maximum ${MAX_TIMEOUT_SECONDS}s; the call blocks meanwhile, so make sure your client allows long tool calls. ` +
       'Returns received true/false, the balance and, when found, the transaction hashes. Use it after asking a user or fund to pay into an address.',
     input: {
       network,
       address: z.string().describe('Address expected to receive the deposit.'),
       amount,
+      since_balance: z.string().optional().describe('Balance (decimal, as returned by balance) to count the increase from. Default: the balance when this call starts.'),
       timeout_seconds: z.number().int().min(1).max(MAX_TIMEOUT_SECONDS).default(DEFAULT_TIMEOUT_SECONDS).describe(`Give up after this many seconds (max ${MAX_TIMEOUT_SECONDS}).`),
     },
     async run(args, ctx) {
       const n = net(args.network);
       const raw = usdcAmount(args.amount);
-      const out = await guarded(() => waitForDeposit(n, args.address, raw, args.timeout_seconds));
+      const since = args.since_balance === undefined ? undefined : usdcAmount(args.since_balance, true);
+      const out = await guarded(() => waitForDeposit(n, args.address, raw, args.timeout_seconds, process.env, undefined, since));
       if (out.received) {
         const hashes = 'tx_hashes' in out ? out.tx_hashes : undefined;
         chainEvent(ctx, 'deposit', { network: n.id, address: args.address, amount: formatAmount(raw, n.usdc.decimals) }, { ...out, explorer_urls: hashes?.map((h) => n.explorer.tx.replace('{tx}', h)) });
