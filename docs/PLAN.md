@@ -107,7 +107,7 @@ Why a long-running local server rather than a stdio-only MCP server or a hosted 
 - It serves the dashboard and keeps one database with one writer.
 - Test wallet keys and partner secrets never leave the machine, and it can reach apps on localhost.
 
-It ships two ways from the same code: a Docker image and an npm package (`npx stagebank up`). A small stdio adapter can be added for MCP clients that only support stdio.
+It ships two ways from the same code: a Docker image and an npm package (`npx stagebank up`). MCP clients that only support stdio use `stagebank mcp`, which forwards to the server.
 
 ### Where things live
 
@@ -177,8 +177,8 @@ Every tool call records itself. The agent does not have to remember to log anyth
 
 | Phase | Ships | Done when |
 |---|---|---|
-| **0. Skeleton** (this commit) | Server with `/health`, `/mcp`, `/api` and `/events`; `persona` tool for India; SQLite recorder; dashboard with live events; Dockerfile; smoke tests | An agent connects, calls `persona`, and the event appears live on the dashboard, in Docker and from source |
-| **1. Agent can run a flow** | `describe_flow`, `map_fields`; personas, KYC IDs and bank details for India and the US; `wallet_create`, `fund`, `wait_for_deposit`; runs | An agent tests a basic pay-in end to end and the session page shows all of it |
+| **0. Skeleton** (done) | Server with `/health`, `/mcp`, `/api` and `/events`; `persona` tool for India; SQLite recorder; dashboard with live events; Dockerfile; smoke tests | An agent connects, calls `persona`, and the event appears live on the dashboard, in Docker and from source |
+| **1. Agent can run a flow** (in progress) | `describe_flow`, `map_fields`; personas, KYC IDs and bank details for India and the US; `wallet_create`, `fund`, `wait_for_deposit`; runs | An agent tests a basic pay-in end to end and the session page shows all of it |
 | **2. Events and safety** | Partner webhook packs with signing and faults; `race` and `assert`; `save_flow` and CI runs; npm publish; Compose example | A saved flow passes in GitHub Actions |
 | **3. More countries and codes** | EU, UK, Brazil and Mexico rails; return and decline code lifecycles; banking calendars; currency edge cases; KYB data; sanctions test sets | Each pack shows up on the Sources page with its links |
 | **4. Back office and cards** | ISO 20022, NACHA and MT940 files; card authorization simulator; ledger and reconciliation checks; production-copy anonymiser | Card and back-office teams can run flows without custom tooling |
@@ -195,10 +195,9 @@ Every tool call records itself. The agent does not have to remember to log anyth
 - **Data accuracy.** A wrong rule loses trust. Every rule needs a source and a test, and packs need a last-checked date.
 - **Partner packs fall behind.** Partner formats change. Record real sandbox traffic and compare it with the packs.
 - **Scope creep.** Finish one complete flow before going wide.
-- **Testnet token supply.** Official faucets are rate-limited. Start with funding from the team's own test wallet and a registry of which token contract each partner accepts.
+- **Testnet token supply.** Official faucets are rate-limited, and the public Solana devnet RPC airdrop is closed (use https://faucet.solana.com). Start with funding from the team's own test wallet and a registry of which token contract each partner accepts.
 
 ## Open decisions
 
 - First built-in partner webhook pack.
 - Order of countries after India and the US.
-- Whether to add the stdio adapter in phase 1 or wait for demand.
