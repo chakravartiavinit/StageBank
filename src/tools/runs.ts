@@ -5,6 +5,8 @@ import { hostUrl, maskUrl } from '../net.ts';
 
 const MAX_BODY = 256 * 1024; // bytes of a response body that are read and kept
 const SECRET_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie)$|secret|token|signature|key|auth|password|session|credential/i;
+// Kept visible: duplicate-request tests need to compare them, and they carry no credentials.
+const PUBLIC_HEADER = /^(x-)?idempotency-key$|^www-authenticate$|^(x-)?(request|correlation|session)-id$/i;
 
 function needSession(ctx: ToolContext) {
   if (!ctx.sessionId) throw new ToolError('Runs belong to an MCP session. Call this tool from an MCP client.');
@@ -12,7 +14,7 @@ function needSession(ctx: ToolContext) {
 }
 
 const maskHeaders = (h: Record<string, string> = {}) =>
-  Object.fromEntries(Object.entries(h).map(([k, v]) => [k, SECRET_HEADER.test(k) ? '***' : v]));
+  Object.fromEntries(Object.entries(h).map(([k, v]) => [k, SECRET_HEADER.test(k) && !PUBLIC_HEADER.test(k) ? '***' : v]));
 
 // Read at most MAX_BODY bytes, so a huge response cannot fill the database or the dashboard.
 async function readBody(r: Response) {
@@ -95,7 +97,7 @@ export default [
     description:
       "Record one call to the app under test as a step of the open run. Pass `request` only and Stagebank sends it and records the response (timeout 30 s). " +
       'Pass `request` and `response` to record a call you already made. The result has the full response, so you can carry ids and tokens into the next step. ' +
-      'In the stored record (database and dashboard) secret headers and secret URL parameters are masked. Response bodies are kept up to 256 KB. ' +
+      'In the stored record (database and dashboard) secret headers, cookies and secret URL query parameters are masked; bodies and URL paths are stored as sent, so keep real secrets out of them. Response bodies are kept up to 256 KB. ' +
       'Set `expect_status` to mark the step failed when the status differs. Returns { step, ok, reason?, request, response: { status, headers, body }, duration_ms? }.',
     input: {
       name: z.string().min(1).describe('Step name, such as "create customer".'),

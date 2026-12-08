@@ -58,7 +58,7 @@ test('a run files its steps, executes HTTP calls and masks secret headers', asyn
   await call('record_step', {
     name: 'login',
     request: { method: 'POST', url: `${targetUrl}/login?api_key=sk_url_secret&page=2` },
-    response: { status: 200, headers: { 'set-cookie': 'sid=cookie_secret', 'x-request-id': 'req_1' }, body: { ok: true } },
+    response: { status: 200, headers: { 'set-cookie': 'sid=cookie_secret', 'x-request-id': 'req_1', 'idempotency-key': 'idem_1' }, body: { ok: true } },
   });
 
   const done = (await call('finish_run', { status: 'failed', summary: 'Customer API returns 201, docs say 200.' })).data;
@@ -75,7 +75,7 @@ test('a run files its steps, executes HTTP calls and masks secret headers', asyn
   assert.equal(stepEvent.ok, 0, 'a failed step is a failed event');
   const stored = JSON.stringify(detail);
   for (const secret of ['sk_test_secret', 'sk_url_secret', 'cookie_secret']) assert.ok(!stored.includes(secret), `${secret} never reaches the database`);
-  assert.ok(stored.includes('req_1') && stored.includes('page=2'), 'harmless headers and parameters are kept');
+  assert.ok(stored.includes('req_1') && stored.includes('idem_1') && stored.includes('page=2'), 'harmless headers and parameters are kept');
   assert.equal(detail.entities[0].run_id, run.run_id);
 });
 
