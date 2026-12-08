@@ -265,11 +265,14 @@ const views = {
 };
 
 let active;
+let routeId = 0;
 async function route() {
+  const mine = ++routeId;
   const [, name = '', arg] = location.hash.match(/^#\/([\w-]*)\/?(.*)$/) ?? [];
   const key = name === 'session' && arg ? 'session' : name === 'playground' ? 'playground' : 'overview';
   document.querySelectorAll('nav a').forEach((a) => a.dataset.route === key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   const view = await views[key](decodeURIComponent(arg ?? ''));
+  if (mine !== routeId) return; // the hash changed while this view loaded
   active = view;
   $('view').className = view.cls ?? '';
   $('view').replaceChildren(...view.nodes);
