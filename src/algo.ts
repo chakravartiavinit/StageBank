@@ -21,13 +21,7 @@ export function verhoeffCheckDigit(payload: string): number {
 }
 
 /** True when the last digit is the right Verhoeff check digit for the rest. */
-export function verhoeffValid(digits: string): boolean {
-  let c = 0;
-  [...digits].reverse().forEach((ch, i) => {
-    c = D[c][P[i % 8][+ch]];
-  });
-  return c === 0;
-}
+export const verhoeffValid = (digits: string): boolean => verhoeffCheckDigit(digits.slice(0, -1)) === +digits.slice(-1);
 
 // GSTIN check character: mod-36 over the first 14 characters, weights 1 and 2 alternating.
 const GSTIN_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
