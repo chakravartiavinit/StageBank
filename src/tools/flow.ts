@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { CATALOG, COUNTRIES, HINTS } from '../catalog.ts';
+import { CATALOG, HINTS } from '../catalog.ts';
 import { BUILDING_BLOCKS, FLOWS, RECIPE, goalMatches, proposeOrder, readGoal } from '../flow.ts';
 import { mapFields, type FieldInput } from '../mapper.ts';
+import { COUNTRIES } from '../packs.ts';
 import { findOperation, loadSpec, type Field, type Operation } from '../spec.ts';
 import { defineTool, ToolError } from './tool.ts';
 
-const country = z.enum(COUNTRIES as [string, ...string[]]);
+const country = z.enum(COUNTRIES);
 
 const asInputs = (fields: Field[]): FieldInput[] => fields.map((f) => ({ name: f.name, type: f.type, format: f.format, example: f.example as FieldInput['example'] }));
 const requestFields = (op: Operation): Field[] => [...(op.request?.fields ?? []), ...op.query_params, ...op.header_params];
