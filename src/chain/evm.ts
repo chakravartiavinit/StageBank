@@ -49,13 +49,13 @@ function serialized<T>(funder: string, job: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Send USDC from the funding wallet in the environment.
+ * Send USDC from the funding wallet in the environment, or from `opts.fromKey` (the key of a wallet created by wallet_create).
  * A transfer that is not mined within the wait comes back as `pending` with its hash, never as an error: the caller must
  * not send again before checking that hash. A transfer that reverted throws with the hash.
  */
-export async function fund(n: EvmNetwork, to: string, amount: bigint, env: NodeJS.ProcessEnv = process.env, opts: { receiptTimeoutMs?: number } = {}) {
+export async function fund(n: EvmNetwork, to: string, amount: bigint, env: NodeJS.ProcessEnv = process.env, opts: { fromKey?: string; receiptTimeoutMs?: number } = {}) {
   const recipient = checkAddress(to);
-  const raw = env[ENV.evmKey]?.trim();
+  const raw = opts.fromKey ?? env[ENV.evmKey]?.trim();
   if (!raw) {
     throw new Error(
       `${ENV.evmKey} is not set. Fund works from your own test wallet: export ${ENV.evmKey}=<private key of a funded ${n.name} wallet> before starting StageBank. Use a throwaway testnet key, never one that holds real funds.`,

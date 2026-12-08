@@ -94,6 +94,28 @@ test('unknown and mainnet network names are refused by the tools', async (t) => 
   }
 });
 
+test('fund sends from a wallet made by wallet_create when `from` is given, and from the env wallet otherwise', async (t) => {
+  const rpc = await baseRpc({ usdc: 5_000_000n, eth: 10n ** 18n });
+  t.after(() => rpc.close());
+  const { dir, call, events } = await setup(t, { base: rpc }, { [ENV.evmKey]: EVM_KEY });
+  const created = await call('wallet_create', { network: 'base-sepolia', label: 'customer 1' });
+  const key = (JSON.parse(readFileSync(keyFilePath(dir), 'utf8')).keys as { private_key: string }[])[0].private_key;
+
+  const fromWallet = await call('fund', { network: 'base-sepolia', to: ADDR, amount: '1.5', from: created.body.address.toLowerCase() });
+  assert.equal(fromWallet.status, 200, JSON.stringify(fromWallet.body));
+  assert.equal(fromWallet.body.from, created.body.address);
+  assert.equal(fromWallet.body.status, 'confirmed');
+  const fromEnv = await call('fund', { network: 'base-sepolia', to: ADDR, amount: '1.5' });
+  assert.notEqual(fromEnv.body.from, created.body.address, 'the env funding wallet stays the default');
+  assert.ok(!JSON.stringify([fromWallet.body, fromEnv.body]).includes(key.slice(2)) && !(await events()).includes(key.slice(2)), 'the wallet key is not echoed or recorded');
+
+  const unknown = await call('fund', { network: 'base-sepolia', to: ADDR, amount: '1', from: ADDR });
+  assert.equal(unknown.status, 400);
+  assert.match(unknown.body.error ?? JSON.stringify(unknown.body), /was created by wallet_create/);
+  const wrongNetwork = await call('fund', { network: 'solana-devnet', to: SOL_ADDR, amount: '1', from: created.body.address });
+  assert.equal(wrongNetwork.status, 400);
+});
+
 test('a reverted fund keeps its transaction hash in the error the caller sees', async (t) => {
   const rpc = await baseRpc({ usdc: 5_000_000n, eth: 10n ** 18n });
   t.after(() => rpc.close());

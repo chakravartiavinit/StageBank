@@ -79,12 +79,12 @@ async function confirm(n: SolanaNetwork, signature: Signature, env: NodeJS.Proce
 }
 
 /**
- * Send USDC from the funding wallet in the environment.
+ * Send USDC from the funding wallet in the environment, or from `opts.fromKey` (the key of a wallet created by wallet_create).
  * A transaction that is not confirmed within the wait comes back as `pending` with its signature, never as an error.
  */
-export async function fund(n: SolanaNetwork, to: string, amount: bigint, env: NodeJS.ProcessEnv = process.env, opts: { confirmTimeoutMs?: number } = {}) {
+export async function fund(n: SolanaNetwork, to: string, amount: bigint, env: NodeJS.ProcessEnv = process.env, opts: { fromKey?: string; confirmTimeoutMs?: number } = {}) {
   const recipient = checkAddress(to);
-  const raw = env[ENV.solanaKey]?.trim();
+  const raw = opts.fromKey ?? env[ENV.solanaKey]?.trim();
   if (!raw) {
     throw new Error(
       `${ENV.solanaKey} is not set. Fund works from your own test wallet: export ${ENV.solanaKey}=<base58 key or JSON byte array of a funded devnet wallet> before starting StageBank. Use a throwaway devnet key, never one that holds real funds.`,
