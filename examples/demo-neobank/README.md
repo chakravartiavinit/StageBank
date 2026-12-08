@@ -14,7 +14,7 @@ node examples/demo-neobank/server.ts
 
 The app listens on `http://localhost:4900` and serves its spec at `/openapi.yaml`. It has no dependencies and keeps everything in memory.
 
-If Stagebank runs in Docker, start the container with `--add-host=host.docker.internal:host-gateway`. Stagebank rewrites `localhost` to the host for you.
+If Stagebank runs in Docker, start the container with `--add-host=host.docker.internal:host-gateway`, and start the demo with `HOST=0.0.0.0` so the container can reach it. Stagebank rewrites `localhost` URLs to the host for you. The same applies to your own app: it must listen on an address the container can reach.
 
 ## Ask your agent
 

@@ -13,7 +13,8 @@ const spec = readFileSync(new URL('openapi.yaml', import.meta.url));
 interface Customer { id: string; full_name: string; email: string; phone: string; date_of_birth: string; address: Record<string, string>; status: string; usdc_balance: number }
 interface Payin { id: string; customer_id: string; status: string; quote: { amount_in: string; amount_out: string; rate: string }; destination: { network: string; address: string } }
 
-export function startDemo(port = Number(process.env.PORT ?? 4900)) {
+// HOST=0.0.0.0 lets Stagebank in Docker reach the app through host.docker.internal.
+export function startDemo(port = Number(process.env.PORT ?? 4900), host = process.env.HOST ?? '127.0.0.1') {
   const customers = new Map<string, Customer>();
   const accounts = new Map<string, { id: string; customer_id: string; rail: string }>();
   const payins = new Map<string, Payin>();
@@ -108,8 +109,8 @@ export function startDemo(port = Number(process.env.PORT ?? 4900)) {
   });
 
   return new Promise<{ url: string; close: () => Promise<void> }>((resolve) =>
-    server.listen(port, '127.0.0.1', () => {
-      const url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    server.listen(port, host, () => {
+      const url = `http://localhost:${(server.address() as { port: number }).port}`;
       resolve({ url, close: () => new Promise((r) => { server.closeAllConnections(); server.close(() => r()); }) });
     })
   );
