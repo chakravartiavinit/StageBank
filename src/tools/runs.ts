@@ -123,7 +123,10 @@ export default [
           throw new ToolError(`Request to ${maskUrl(url)} failed: ${(err as Error).cause ?? (err as Error).message}`);
         }
         ms = Math.round(performance.now() - started);
-        res = { status: r.status, headers: Object.fromEntries(r.headers), body: await readBody(r) };
+        const got: Record<string, string> = Object.fromEntries(r.headers);
+        // Headers objects fold repeated Set-Cookie headers; keep every cookie for the agent.
+        if (r.headers.getSetCookie().length > 1) got['set-cookie'] = r.headers.getSetCookie().join('\n');
+        res = { status: r.status, headers: got, body: await readBody(r) };
       }
       const ok = expect_status === undefined || res.status === expect_status;
       const step = {
