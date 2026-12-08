@@ -153,10 +153,10 @@ export const RECIPE = [
   { step: 1, name: 'discover', tools: ['describe_flow'], do: 'Read the OpenAPI spec (or routes and code) to find the APIs and their order. Pass the spec to describe_flow, or use this catalog and read the code yourself.' },
   { step: 2, name: 'map', tools: ['map_fields'], do: 'Match each request field to a generator output (full_name -> persona.name.full, pan -> persona.ids.pan, ifsc -> bank ifsc).' },
   { step: 3, name: 'generate', tools: ['persona', 'kyc_ids', 'bank', 'wallet_create', 'cases'], do: 'Create the customer, KYC IDs, bank details and wallet for the country. Use `invalid` or `cases` for rejection paths.' },
-  { step: 4, name: 'execute', tools: ['record_step'], do: "Call the team's APIs in order, carrying IDs from each response into the next request. Planned: record_step (phase 2)." },
+  { step: 4, name: 'execute', tools: ['start_run', 'record_step'], do: "Start a run (flow + scenario), then call the team's APIs in order with record_step, carrying IDs from each response into the next request." },
   { step: 5, name: 'inject', tools: ['fund', 'send_webhook', 'chaos'], do: 'Send testnet funds, partner webhooks and faults into the system. Webhook tools are planned for phase 2.' },
   { step: 6, name: 'check', tools: ['wait_for_deposit', 'balance', 'race', 'assert'], do: 'Watch the chain and assert the final state. race and assert are planned for phase 2.' },
-  { step: 7, name: 'report', tools: ['finish_run', 'save_flow'], do: 'Save the run and a flow file. Planned (phase 2).' },
+  { step: 7, name: 'report', tools: ['finish_run', 'save_flow'], do: 'Close the run with finish_run (passed or failed, with a summary). save_flow is planned for phase 2.' },
 ];
 
 export const FLOWS = [
