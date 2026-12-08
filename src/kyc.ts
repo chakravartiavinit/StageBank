@@ -35,7 +35,7 @@ export function makeAadhaar(r: Rng): string {
   return body + verhoeffCheckDigit(body);
 }
 
-export function makeGstin(r: Rng, pack: InIdsPack = inPack().ids): string {
+export function makeGstin(r: Rng, pack: InIdsPack): string {
   const states = Object.keys(pack.gstin.state_codes).filter((c) => c !== '97' && c !== '99');
   const entity = r.pick(['C', 'F', 'P', 'H', 'A', 'T']);
   const body = r.pick(states) + makePan(r, { entity }) + r.pick([...GSTIN_ALPHABET.slice(1)]) + 'Z';
