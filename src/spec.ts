@@ -3,6 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { ToolError } from './tools/tool.ts';
+import { hostUrl } from './net.ts';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 10_000;
@@ -65,7 +66,8 @@ export interface ParsedSpec {
 
 const looksInline = (s: string) => /^\s*[{[]/.test(s) || /\n/.test(s);
 
-async function fetchText(url: string): Promise<string> {
+async function fetchText(original: string): Promise<string> {
+  const { url } = hostUrl(original);
   let res: Response;
   try {
     res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { accept: 'application/json, application/yaml, text/yaml, */*' } });
