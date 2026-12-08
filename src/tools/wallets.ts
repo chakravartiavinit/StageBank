@@ -123,7 +123,7 @@ export default [
     name: 'faucet',
     title: 'Get testnet tokens',
     description:
-      'Ask for testnet tokens for an address. On solana-devnet it requests a 1 SOL airdrop from the RPC. If STAGEBANK_CIRCLE_API_KEY is set it also asks Circle\'s faucet API for USDC (and native tokens on EVM). ' +
+      'Ask for testnet tokens for an address. On solana-devnet it tries a 1 SOL airdrop through the RPC (the public devnet RPC faucet is often closed or rate limited). If STAGEBANK_CIRCLE_API_KEY is set it also asks Circle\'s faucet API for USDC (and native tokens on EVM). ' +
       'Whatever it cannot do itself comes back as `manual`: official faucet links (faucet.circle.com for USDC) with exact steps for you or the user to follow. Public faucets are rate limited, so a failed step is normal.',
     input: { network, address: z.string().describe('Address to receive the tokens.') },
     async run(args, ctx) {

@@ -10,7 +10,6 @@ import {
   getBase64EncodedWireTransaction,
   getSignatureFromTransaction,
   isAddress,
-  lamports,
   pipe,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
@@ -21,7 +20,7 @@ import {
 import { findAssociatedTokenPda, getCreateAssociatedTokenIdempotentInstruction, getTransferCheckedInstruction, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { randomBytes } from 'node:crypto';
 import { formatAmount } from './amount.ts';
-import { assertTestnet } from './guard.ts';
+import { assertTestnet, jsonRpc } from './guard.ts';
 import { rpcUrl, txUrl, type SolanaNetwork } from './networks.ts';
 import { ENV, parseSolanaKey } from './secrets.ts';
 
@@ -138,11 +137,12 @@ export async function fund(n: SolanaNetwork, to: string, amount: bigint, env: No
   return { tx_hash: signature as string, explorer_url: txUrl(n, signature), from: signer.address as string, created_token_account: !destinationInfo };
 }
 
-/** Ask the cluster for a SOL airdrop. The public faucet is rate limited, so failures are expected. */
+/** Ask the cluster for a SOL airdrop. The public devnet RPC faucet is often closed or rate limited, so failures are expected. */
 export async function airdrop(n: SolanaNetwork, to: string, sol: number, env: NodeJS.ProcessEnv = process.env) {
   const who = checkAddress(to);
   await assertTestnet(n, rpcUrl(n, env));
-  const signature = await rpcFor(n, env).requestAirdrop(who, lamports(BigInt(Math.round(sol * 1e9)))).send();
+  // Plain JSON-RPC so the faucet's own explanation reaches the caller (the public devnet faucet answers HTTP 410 when closed).
+  const signature = await jsonRpc<Signature>(rpcUrl(n, env), 'requestAirdrop', [who, Math.round(sol * 1e9)]);
   await confirm(n, signature, env);
   return { tx_hash: signature as string, explorer_url: txUrl(n, signature) };
 }

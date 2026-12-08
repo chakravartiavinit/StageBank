@@ -72,7 +72,7 @@ export async function faucet(n: Network, address: string, env: NodeJS.ProcessEnv
       done.push({ what: 'Solana devnet airdrop', ok: true, detail: 'Airdropped 1 SOL.', ...r });
     } catch (err) {
       if (err instanceof RefusedError) throw err;
-      done.push({ what: 'Solana devnet airdrop', ok: false, detail: `${(err as Error).message} The public devnet faucet is rate limited; try again later or use the links.` });
+      done.push({ what: 'Solana devnet airdrop', ok: false, detail: `${safeMessage(err, [], env)} The RPC airdrop often fails on public devnet (closed or rate limited); use the faucet links instead.` });
     }
   }
   if (env[ENV.circleKey]?.trim()) done.push(await circleDrip(n, address, env, fetchFn));
