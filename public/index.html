@@ -233,7 +233,7 @@ const views = {
         const label = `${name}${required ? ' (required)' : ''}`;
         const id = `f-${name}`;
         const help = s.description ? el('small', {}, s.description) : null;
-        if (s.enum) return el('label', { for: id }, label, el('select', { id, name }, el('option', { value: '' }, s.default !== undefined ? `Default (${s.default})` : 'Any'), ...s.enum.map((v) => el('option', { value: v }, String(v)))), help);
+        if (s.enum) return el('label', { for: id }, label, el('select', { id, name }, !required && el('option', { value: '' }, s.default !== undefined ? `Default (${s.default})` : 'Any'), ...s.enum.map((v) => el('option', { value: v }, String(v)))), help);
         if (s.type === 'boolean') return el('label', { class: 'check' }, el('input', { type: 'checkbox', id, name }), label);
         if (s.type === 'integer' || s.type === 'number') return el('label', { for: id }, label, el('input', { type: 'number', id, name, 'data-type': 'number' }), help);
         if (s.type === 'object' || s.type === 'array' || !s.type) return el('label', { for: id }, label, el('textarea', { id, name, 'data-type': 'json', placeholder: 'JSON' }), help);
