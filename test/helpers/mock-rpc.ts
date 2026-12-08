@@ -1,6 +1,7 @@
 // A tiny local JSON-RPC server standing in for a chain RPC, so wallet tests need no network.
 import { createServer, type Server } from 'node:http';
 
+/** A value, or a function (sync or async) computing it from the call params. */
 type Handler = unknown | ((params: unknown[]) => unknown);
 
 export interface MockRpc {
@@ -17,13 +18,13 @@ export async function mockRpc(handlers: Record<string, Handler>): Promise<MockRp
   const table = new Map(Object.entries(handlers));
   const calls: string[] = [];
   const params: Record<string, unknown[][]> = {};
-  const answer = (req: { id: number; method: string; params?: unknown[] }) => {
+  const answer = async (req: { id: number; method: string; params?: unknown[] }) => {
     calls.push(req.method);
     (params[req.method] ??= []).push(req.params ?? []);
     if (!table.has(req.method)) return { jsonrpc: '2.0', id: req.id, error: { code: -32601, message: `mock: no handler for ${req.method}` } };
     const h = table.get(req.method);
     try {
-      return { jsonrpc: '2.0', id: req.id, result: typeof h === 'function' ? (h as (p: unknown[]) => unknown)(req.params ?? []) : h };
+      return { jsonrpc: '2.0', id: req.id, result: typeof h === 'function' ? await (h as (p: unknown[]) => unknown)(req.params ?? []) : h };
     } catch (err) {
       return { jsonrpc: '2.0', id: req.id, error: { code: -32000, message: (err as Error).message } };
     }
@@ -31,10 +32,11 @@ export async function mockRpc(handlers: Record<string, Handler>): Promise<MockRp
   const server: Server = createServer((req, res) => {
     let body = '';
     req.on('data', (c) => (body += c));
-    req.on('end', () => {
+    req.on('end', async () => {
       const parsed = JSON.parse(body);
+      const reply = Array.isArray(parsed) ? await Promise.all(parsed.map(answer)) : await answer(parsed);
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify(Array.isArray(parsed) ? parsed.map(answer) : answer(parsed)));
+      res.end(JSON.stringify(reply));
     });
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
