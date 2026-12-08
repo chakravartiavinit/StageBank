@@ -81,7 +81,7 @@ All tools are also on the REST API at `POST /api/tools/<name>` (send a JSON body
 |---|---|---|
 | `PORT` | `4810` | Port to listen on |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Interface to bind |
-| `STAGEBANK_DATA` | `~/.stagebank` (`/data` in Docker) | Folder for the SQLite database and `keys.json`. Created owner-only, with a `.gitignore` |
+| `STAGEBANK_DATA` | `~/.stagebank` (`/data` in Docker) | Folder for the SQLite database and `keys.json`. When Stagebank creates it, it is owner-only and has a `.gitignore` |
 | `STAGEBANK_ALLOWED_HOSTS` | not set | Extra `Host` headers to accept, comma-separated. `localhost` and `127.0.0.1` on the listening port are always accepted. Set it if you map Docker to another host port, for example `localhost:5000` |
 | `STAGEBANK_URL` | `http://127.0.0.1:$PORT` | Server that `stagebank mcp` connects to |
 | `STAGEBANK_EVM_PRIVATE_KEY` | not set | Funding wallet for `fund` on Base Sepolia and Ethereum Sepolia. Hex, `0x` optional |
