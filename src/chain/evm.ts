@@ -1,7 +1,7 @@
 import { createPublicClient, createWalletClient, defineChain, erc20Abi, getAddress, http, isAddress, parseAbiItem } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { assertTestnet } from './guard.ts';
-import { addressUrl, rpcUrl, txUrl, type EvmNetwork } from './networks.ts';
+import { rpcUrl, txUrl, type EvmNetwork } from './networks.ts';
 import { formatAmount } from './amount.ts';
 import { ENV, parseEvmKey } from './secrets.ts';
 
@@ -117,5 +117,3 @@ export async function incomingTransfers(n: EvmNetwork, address: string, fromBloc
   });
   return logs.map((l) => l.transactionHash as string);
 }
-
-export { addressUrl };

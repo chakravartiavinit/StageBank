@@ -19,13 +19,13 @@ import {
 } from '@solana/kit';
 import { findAssociatedTokenPda, getCreateAssociatedTokenIdempotentInstruction, getTransferCheckedInstruction, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { randomBytes } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import { formatAmount } from './amount.ts';
 import { assertTestnet, jsonRpc } from './guard.ts';
 import { rpcUrl, txUrl, type SolanaNetwork } from './networks.ts';
 import { ENV, parseSolanaKey } from './secrets.ts';
 
 const rpcFor = (n: SolanaNetwork, env: NodeJS.ProcessEnv) => createSolanaRpc(rpcUrl(n, env));
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Size of a token account, for the rent it must hold. */
 const TOKEN_ACCOUNT_BYTES = 165n;
 const TX_FEE_LAMPORTS = 5_000n;
@@ -73,7 +73,7 @@ async function confirm(n: SolanaNetwork, signature: Signature, env: NodeJS.Proce
     const [status] = (await rpc.getSignatureStatuses([signature]).send()).value;
     if (status?.err) throw new Error(`Transaction ${signature} failed on chain: ${JSON.stringify(status.err)}. See ${txUrl(n, signature)}`);
     if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) return true;
-    await sleep(1_000);
+    await setTimeout(1_000);
   }
   return false;
 }

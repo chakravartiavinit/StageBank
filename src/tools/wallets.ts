@@ -5,7 +5,7 @@ import { balanceOf, DEFAULT_TIMEOUT_SECONDS, MAX_TIMEOUT_SECONDS, waitForDeposit
 import * as evm from '../chain/evm.ts';
 import { faucet } from '../chain/faucet.ts';
 import { findKey, keyFilePath, saveKey } from '../chain/keystore.ts';
-import { addressUrl, getNetwork, NETWORK_IDS, type Network } from '../chain/networks.ts';
+import { addressUrl, getNetwork, NETWORK_IDS, txUrl, type Network } from '../chain/networks.ts';
 import { safeMessage } from '../chain/secrets.ts';
 import * as solana from '../chain/solana.ts';
 
@@ -28,14 +28,6 @@ function usdcAmount(value: string | number, allowZero = false): bigint {
     throw new ToolError((err as Error).message);
   }
 }
-
-const net = (id: string): Network => {
-  try {
-    return getNetwork(id);
-  } catch (err) {
-    throw new ToolError((err as Error).message);
-  }
-};
 
 /** Private key of a wallet made by wallet_create, looked up by address. */
 function walletKey(dataDir: string, n: Network, address: string): string {
@@ -62,7 +54,7 @@ export default [
       return_private_key: z.boolean().default(false).describe('Return the private key in the answer. Off by default.'),
     },
     async run(args, ctx) {
-      const n = net(args.network);
+      const n = getNetwork(args.network);
       const w = await guarded(() => (n.chain === 'evm' ? evm.createWallet() : solana.createWallet()));
       await guarded(() =>
         saveKey(ctx.dataDir, {
@@ -102,7 +94,7 @@ export default [
     description: 'Read the USDC balance and the native (gas) balance of an address on a testnet. Amounts are decimal strings. Use it before and after fund or a payout.',
     input: { network, address: z.string().describe('EVM address (0x...) or Solana address, matching the network.') },
     async run(args) {
-      const n = net(args.network);
+      const n = getNetwork(args.network);
       const b = await guarded(() => balanceOf(n, args.address));
       return { network: n.id, address: args.address, usdc: b.usdc, native: b.native, native_symbol: n.native.symbol };
     },
@@ -124,7 +116,7 @@ export default [
       from: z.string().optional().describe('Address of a wallet created by wallet_create to send from. Default: the funding wallet from the environment.'),
     },
     async run(args, ctx) {
-      const n = net(args.network);
+      const n = getNetwork(args.network);
       const raw = usdcAmount(args.amount);
       const key = args.from ? await guarded(() => walletKey(ctx.dataDir, n, args.from!)) : undefined;
       const sent = await guarded(
@@ -145,7 +137,7 @@ export default [
       'Whatever it cannot do itself comes back as `manual`: official faucet links (faucet.circle.com for USDC) with exact steps for you or the user to follow. Public faucets are rate limited, so a failed step is normal.',
     input: { network, address: z.string().describe('Address to receive the tokens.') },
     async run(args, ctx) {
-      const n = net(args.network);
+      const n = getNetwork(args.network);
       const address = await guarded(() => (n.chain === 'evm' ? evm.checkAddress(args.address) : solana.checkAddress(args.address)));
       const out = await guarded(() => faucet(n, address));
       for (const step of out.done) if (step.ok) chainEvent(ctx, 'faucet', { network: n.id, address }, step);
@@ -168,13 +160,13 @@ export default [
       timeout_seconds: z.number().int().min(1).max(MAX_TIMEOUT_SECONDS).default(DEFAULT_TIMEOUT_SECONDS).describe(`Give up after this many seconds (max ${MAX_TIMEOUT_SECONDS}).`),
     },
     async run(args, ctx) {
-      const n = net(args.network);
+      const n = getNetwork(args.network);
       const raw = usdcAmount(args.amount);
       const since = args.since_balance === undefined ? undefined : usdcAmount(args.since_balance, true);
       const out = await guarded(() => waitForDeposit(n, args.address, raw, args.timeout_seconds, process.env, undefined, since));
       if (out.received) {
         const hashes = 'tx_hashes' in out ? out.tx_hashes : undefined;
-        chainEvent(ctx, 'deposit', { network: n.id, address: args.address, amount: formatAmount(raw, n.usdc.decimals) }, { ...out, explorer_urls: hashes?.map((h) => n.explorer.tx.replace('{tx}', h)) });
+        chainEvent(ctx, 'deposit', { network: n.id, address: args.address, amount: formatAmount(raw, n.usdc.decimals) }, { ...out, explorer_urls: hashes?.map((h) => txUrl(n, h)) });
       }
       return { network: n.id, address: args.address, ...out };
     },

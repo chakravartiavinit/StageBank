@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import * as evm from './evm.ts';
 import * as solana from './solana.ts';
 import { formatAmount } from './amount.ts';
@@ -6,7 +7,6 @@ import { RefusedError, type Network } from './networks.ts';
 export const DEFAULT_TIMEOUT_SECONDS = 120;
 export const MAX_TIMEOUT_SECONDS = 600;
 const POLL_MS = 4_000;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const balanceOf = (n: Network, address: string, env: NodeJS.ProcessEnv = process.env) =>
   n.chain === 'evm' ? evm.balance(n, address, env) : solana.balance(n, address, env);
@@ -46,7 +46,7 @@ export async function waitForDeposit(
       };
     }
     if (Date.now() + intervalMs > deadline) break;
-    await sleep(intervalMs);
+    await setTimeout(intervalMs);
     try {
       now = await balanceOf(n, address, env);
     } catch (err) {
