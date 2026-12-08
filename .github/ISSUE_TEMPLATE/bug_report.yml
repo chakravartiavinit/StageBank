@@ -1,0 +1,36 @@
+name: Bug report
+description: Something in Stagebank does not work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The tool call or API request, with its arguments. Remove any secrets.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Stagebank version
+      description: From GET /health or `stagebank --help`.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you run it
+      options: [Docker, npx / npm, From source]
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client
+      description: For example Claude Code, Cursor, VS Code, Claude Desktop.

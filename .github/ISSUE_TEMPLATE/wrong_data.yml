@@ -1,0 +1,25 @@
+name: Wrong data or rule
+description: A generated value or a validation rule is wrong for a country or rail.
+labels: [data]
+body:
+  - type: input
+    id: country
+    attributes:
+      label: Country and rail or ID type
+      placeholder: IN / IFSC
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong
+      description: The value or rule, what Stagebank does and what the correct behavior is.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: A link to the official rule (central bank, tax authority, numbering plan).
+    validations:
+      required: true

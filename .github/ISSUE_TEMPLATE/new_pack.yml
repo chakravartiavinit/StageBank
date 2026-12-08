@@ -1,0 +1,22 @@
+name: New country, rail or partner
+description: Ask for a country, bank rail, ID type or partner webhook pack, or offer to add one.
+labels: [pack, good first issue]
+body:
+  - type: input
+    id: what
+    attributes:
+      label: Country, rail or partner
+      placeholder: UK / Faster Payments sort code
+    validations:
+      required: true
+  - type: textarea
+    id: rules
+    attributes:
+      label: Rules and sources
+      description: Formats, checksums and invalid cases, each with a link to an official source.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I want to add this pack myself (see CONTRIBUTING.md)
