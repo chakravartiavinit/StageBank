@@ -15,10 +15,10 @@ test('persona fields agree and follow Indian formats', () => {
   assert.equal(p.test, true);
   assert.equal(p.expect, 'valid');
   assert.match(p.phone, /^\+91[6-9]\d{9}$/);
-  assert.match(p.pan, /^[A-Z]{3}P[A-Z]\d{4}[A-Z]$/);
-  assert.equal(p.pan[4], p.name.last[0]);
+  assert.match(p.ids.pan!, /^[A-Z]{3}P[A-Z]\d{4}[A-Z]$/);
+  assert.equal(p.ids.pan![4], p.name.last[0]);
   assert.equal(p.address.city, 'Pune');
-  assert.match(p.address.pincode, /^411\d{3}$/);
+  assert.match(p.address.postal_code, /^411\d{3}$/);
   assert.match(p.email, /@example\.com$/);
   assert.ok(today.getUTCFullYear() - Number(p.dob.slice(0, 4)) >= 21);
   assert.deepEqual(persona({ seed: 7, city: 'Pune', today }), p, 'same seed gives the same persona');
@@ -30,10 +30,11 @@ test('invalid cases break exactly the named field', () => {
   const pin = persona({ seed: 3, city: 'Delhi', today, invalid: 'pincode_city_mismatch' });
   assert.equal(pin.expect, 'invalid');
   assert.ok(pin.reason);
-  assert.notEqual(pin.address.pincode.slice(0, 2), '11');
+  assert.notEqual(pin.address.postal_code.slice(0, 2), '11');
+  assert.equal(persona({ country: 'US', city: 'Austin', seed: 1 }).address.state, 'TX');
   assert.equal(pin.phone, base.phone);
   assert.doesNotMatch(persona({ seed: 3, invalid: 'phone_wrong_length', today }).phone, /^\+91[6-9]\d{9}$/);
-  assert.doesNotMatch(persona({ seed: 3, invalid: 'pan_bad_format', today }).pan, /^[A-Z]{5}\d{4}[A-Z]$/);
+  assert.doesNotMatch(persona({ seed: 3, invalid: 'pan_bad_format', today }).ids.pan!, /^[A-Z]{5}\d{4}[A-Z]$/);
   assert.equal(persona({ seed: 3, invalid: 'dob_under_18', today }).dob, '2009-12-09');
   assert.throws(() => persona({ country: 'XX' }), /not supported/);
 });
