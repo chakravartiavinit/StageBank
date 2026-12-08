@@ -6,6 +6,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { startServer, version } from './server.ts';
+import { MAX_TIMEOUT_SECONDS } from './chain/deposit.ts';
 
 async function reachable(url: string) {
   try {
@@ -36,7 +37,10 @@ export async function serveStdio(url = process.env.STAGEBANK_URL ?? `http://127.
     })());
 
   server.setRequestHandler(ListToolsRequestSchema, async (req) => (await client()).listTools(req.params));
-  server.setRequestHandler(CallToolRequestSchema, async (req) => (await client()).callTool(req.params));
+  // The SDK gives up after 60 s by default; wait_for_deposit and fund can take longer. Cancelling in the client cancels upstream.
+  server.setRequestHandler(CallToolRequestSchema, async (req, extra) =>
+    (await client()).callTool(req.params, undefined, { timeout: (MAX_TIMEOUT_SECONDS + 60) * 1000, signal: extra.signal })
+  );
   server.onclose = async () => {
     await app?.close();
     process.exit(0);
