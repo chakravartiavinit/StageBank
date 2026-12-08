@@ -207,3 +207,13 @@ test('URLs: fetched with a size limit', async () => {
   await assert.rejects(loadSpec(`${base}/nothing`), /HTTP 404/);
   assert.equal((await loadSpecDocument(yaml)).openapi, '3.0.0', 'inline YAML');
 });
+
+test('goal keywords match whole words and their plurals', async () => {
+  const { readGoal } = await import('../src/flow.ts');
+  const flows = (g: string) => readGoal(g).flows.map((f) => f.flow);
+  assert.ok(flows('payouts in India').some((f) => f.startsWith('Payout')));
+  assert.ok(flows('USDC deposits').some((f) => f.startsWith('Pay-in')));
+  assert.ok(!flows('discard old data').some((f) => f.startsWith('Card')));
+  assert.equal(readGoal('let us test pay-ins').country, undefined, 'lower-case us is the pronoun');
+  assert.equal(readGoal('US payouts').country, 'US');
+});

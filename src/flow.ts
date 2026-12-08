@@ -164,7 +164,7 @@ export const FLOWS = [
   { flow: 'Payout (USDC to local currency)', blocks: ['Customer', 'KYC and KYB', 'Bank details', 'Testnet funds', 'Webhooks', 'Checks'], keywords: ['payout', 'pay out', 'pay-out', 'withdraw', 'cash out', 'cashout'] },
   { flow: 'On-ramp', blocks: ['Customer', 'KYC and KYB', 'Devnet wallet', 'Webhooks', 'Checks'], keywords: ['onramp', 'on ramp', 'on-ramp'] },
   { flow: 'Off-ramp', blocks: ['Customer', 'KYC and KYB', 'Devnet wallet', 'Testnet funds', 'Bank details', 'Webhooks', 'Checks'], keywords: ['offramp', 'off ramp', 'off-ramp'] },
-  { flow: 'Card issuing', blocks: ['Customer', 'KYC and KYB', 'Webhooks', 'Checks'], keywords: ['card', 'cards', 'card issuing'] },
+  { flow: 'Card issuing', blocks: ['Customer', 'KYC and KYB', 'Webhooks', 'Checks'], keywords: ['card', 'card issuing'] },
   { flow: 'Wallet transfer', blocks: ['Devnet wallet', 'Testnet funds', 'Webhooks', 'Checks'], keywords: ['transfer', 'send usdc', 'wallet'] },
 ];
 
@@ -172,7 +172,7 @@ export const FLOWS = [
 export function readGoal(goal?: string) {
   const g = (goal ?? '').toLowerCase();
   // Whole words only, so "discard" is not a card flow.
-  const has = (k: string) => new RegExp(`(^|[^a-z])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z])`).test(g);
+  const has = (k: string) => new RegExp(`(^|[^a-z])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|es|al|als)?($|[^a-z])`).test(g);
   const flows = g ? FLOWS.filter((f) => f.keywords.some(has)) : [];
   // "US" must be upper case: lower-case "us" is the pronoun.
   const country = /\b(inr|india|indian|upi|ifsc|pan)\b/.test(g)
