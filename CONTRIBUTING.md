@@ -46,7 +46,8 @@ The server serves every tool over MCP and at `POST /api/tools/<name>`, records e
 
 ## Pull requests
 
-- One concern per pull request. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages, for example `feat(packs): add UK sort codes`.
+- One concern per pull request.
+- Follow the [commit rules](AGENTS.md#commits): Conventional Commits, one task per commit, no AI co-authors. They apply to people and agents.
 - Say where each new rule comes from in the pull request description.
 - CI must pass: type check, tests, build and the Docker health check.
 
