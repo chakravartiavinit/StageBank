@@ -21,7 +21,7 @@ export const maskHeaders = (h: Record<string, string> = {}) =>
   Object.fromEntries(Object.entries(h).map(([k, v]) => [k, SECRET_HEADER.test(k) && !PUBLIC_HEADER.test(k) ? '***' : v]));
 
 // Read at most MAX_BODY bytes, so a huge response cannot fill the database or the dashboard.
-async function readBody(r: Response) {
+async function readBody(r: Response, parse: (text: string) => unknown) {
   const reader = r.body?.getReader();
   if (!reader) return '';
   const chunks: Uint8Array[] = [];
@@ -41,14 +41,24 @@ async function readBody(r: Response) {
   const text = Buffer.concat(chunks).subarray(0, MAX_BODY).toString('utf8');
   if (cut) return `${text}… [cut at ${MAX_BODY} bytes]`;
   try {
-    return JSON.parse(text);
+    return parse(text);
   } catch {
     return text;
   }
 }
 
-/** Send a request (timeout 30 s, redirects not followed). `url` is already rewritten for Docker. Throws ToolError when nothing came back. */
-export async function sendRequest(req: HttpRequest, url: string) {
+// JSON.parse that keeps a number with more than 15 significant digits as its source text, so 1000000000000000001 does not become 1e18.
+function parseExact(text: string) {
+  const reviver = (_key: string, value: unknown, context?: { source: string }) =>
+    typeof value === 'number' && context && context.source.replace(/e.*$/i, '').replace(/\D/g, '').replace(/^0+/, '').length > 15 ? context.source : value;
+  return JSON.parse(text, reviver as Parameters<typeof JSON.parse>[1]);
+}
+
+/**
+ * Send a request (timeout 30 s, redirects not followed). `url` is already rewritten for Docker. Throws ToolError when nothing came back.
+ * With `exact`, a JSON number with more than 15 significant digits comes back as a string of its digits.
+ */
+export async function sendRequest(req: HttpRequest, url: string, exact = false) {
   const started = performance.now();
   const body = req.body === undefined ? undefined : typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
   const headers = { ...(body && typeof req.body !== 'string' ? { 'content-type': 'application/json' } : {}), ...req.headers };
@@ -62,7 +72,7 @@ export async function sendRequest(req: HttpRequest, url: string) {
   const got: Record<string, string> = Object.fromEntries(r.headers);
   // Headers objects fold repeated Set-Cookie headers; keep every cookie for the agent.
   if (r.headers.getSetCookie().length > 1) got['set-cookie'] = r.headers.getSetCookie().join('\n');
-  return { status: r.status, headers: got, body: await readBody(r), duration_ms: ms };
+  return { status: r.status, headers: got, body: await readBody(r, exact ? parseExact : JSON.parse), duration_ms: ms };
 }
 
 type Step = { request: { url: string; headers?: Record<string, string> }; response?: { headers?: Record<string, string> } };

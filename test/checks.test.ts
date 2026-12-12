@@ -353,3 +353,20 @@ test('assert stops a catastrophic regex and fails that check', async (t) => {
   assert.match((await call('assert', { name: 'x', value: {}, checks: [check('a', 'matches', 'a'.repeat(501))] })).data, /longer than 500 characters/);
   assert.ok(await passes(call, { s: 'a'.repeat(500) }, 's', 'matches', 'a'.repeat(500)), 'a pattern of exactly 500 characters is fine');
 });
+
+test('assert keeps big numbers in a fetched body exact', async (t) => {
+  const { call, targetUrl } = await setup(t, (_req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end('{"wei": 1000000000000000001, "price": 12345678901.123456789, "small": 10.10, "count": 3}');
+  });
+  const request = { url: `${targetUrl}/balance` };
+  const run = async (...c: [string, string, unknown]) => (await call('assert', { name: 'x', request, checks: [check(...c)] })).data;
+  assert.equal((await run('body.wei', 'eq', '1000000000000000000')).ok, false, 'one wei off is not equal');
+  assert.equal((await run('body.wei', 'eq', '1000000000000000001')).ok, true);
+  assert.equal((await run('body.wei', 'gt', '1000000000000000000')).ok, true);
+  assert.equal((await run('body.price', 'eq', '12345678901.123456789')).ok, true);
+  assert.equal((await run('body.small', 'eq', '10.1')).ok, true);
+  assert.equal((await run('body.count', 'eq', 3)).ok, true);
+  const out = await run('body.wei', 'eq', 1);
+  assert.equal(out.results[0].actual, '1000000000000000001');
+});

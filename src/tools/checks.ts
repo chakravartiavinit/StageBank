@@ -138,10 +138,10 @@ export default [
     title: 'Assert the final state',
     description:
       'Check the final state of the app under test, such as "the balance is 2 USDC and there is one payout". Give the data as `value` (any JSON you already have) ' +
-      'or as `request` (Stagebank sends it, and the subject becomes { status, headers, body }; header names are lower case). ' +
+      'or as `request` (Stagebank sends it, and the subject becomes { status, headers, body }; header names are lower case; a JSON number in the body with more than 15 significant digits is kept exact as a string). ' +
       '`checks` is a list of { path, op, expected }. `path` is a dot and bracket path into the subject, such as "body.balance.usdc" or "body.items[0].id"; an empty path is the whole subject. ' +
       'Ops: eq, ne, gt, gte, lt, lte, exists, missing, contains (substring or array element), matches (regex string in `expected`, up to 500 characters, stopped after 100 ms), length (of an array or string, equals `expected`). ' +
-      'Numbers and decimal strings are compared exactly, with no floating point: "10.10" eq 10.1 is true and "0.30" eq "0.3" is true. A string with a leading zero, such as "02134", is compared as text. ' +
+      'Numbers and decimal strings are compared exactly, with no floating point: "10.10" eq 10.1 is true and "0.30" eq "0.3" is true. A string with a leading zero, such as "02134", is compared as text. Amounts with more than 15 significant digits (wei, for example) must be passed as strings in `value` and `expected`, because a JSON number loses digits before Stagebank sees it. ' +
       'The call is failed (ok false) when any check fails; `reason` names the first failures. In the stored record secret headers and secret URL query parameters of `request` are masked. ' +
       'Returns { step, ok, reason?, results: [{ path, op, expected, actual, ok, error? }] }, plus `request` when you passed one.',
     input: {
@@ -166,7 +166,7 @@ export default [
         }
       }
       const sent = req && { req, ...hostUrl(req.url) };
-      const res = sent && (await sendRequest(sent.req, sent.url));
+      const res = sent && (await sendRequest(sent.req, sent.url, true));
       const subject = res ? { status: res.status, headers: res.headers, body: res.body } : value;
       const results = checks.map((c) => {
         const found = lookup(subject, c.path);
@@ -195,7 +195,7 @@ export default [
     title: 'Check ledger invariants',
     description:
       'Check the invariants of a double-entry ledger with exact decimal math (no floating point). Pass the ledger `entries` you read from the app: { id?, account, amount, currency? }, ' +
-      'where amount is signed (positive adds to the account\'s balance, negative takes from it). Without `currency` an entry is in currency "default". Rules, all of which apply by default (or pick some with `rules`): ' +
+      'where amount is signed (positive adds to the account\'s balance, negative takes from it). Amounts with more than 15 significant digits must be passed as strings, because a JSON number loses digits before Stagebank sees it. Without `currency` an entry is in currency "default". Rules, all of which apply by default (or pick some with `rules`): ' +
       '"balanced" (the signed sum of all entries is zero in each currency), ' +
       '"no_negative" (no account ends below zero, except the accounts named in `allow_negative`, such as "external" or "funding"), ' +
       '"balances_match" (needs `balances`: { account, currency?, amount } as the app reports them; each must equal the sum of that account\'s entries), ' +
