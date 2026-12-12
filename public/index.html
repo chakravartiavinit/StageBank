@@ -78,6 +78,8 @@ textarea{font-family:var(--mono);font-size:13px;min-height:64px}
 button{background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
 button:disabled{opacity:.6;cursor:progress}
 .scroll{overflow-x:auto}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:8px}
+.toolbar input[type=search]{flex:1 1 220px;padding:5px 9px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .desc{font-size:13px;color:var(--mute);margin:0}
 @media(max-width:1100px){main,main.two{grid-template-columns:minmax(0,1fr)}.sticky{position:static;max-height:none}}
@@ -205,7 +207,7 @@ function entityDetail(en) {
 // Session ids from `stagebank run` start with "run-"; keep enough of them to tell two apart.
 const shortId = (id) => id.slice(0, id.startsWith('run-') ? 12 : 8);
 
-function eventRow(ev, withSession) {
+function eventRow(ev, withSession, onSelect) {
   const text = summary(ev);
   const out = parse(ev.output);
   // Data generated on purpose to be invalid is a test input, not a failure, so it gets a tag instead of red text.
@@ -217,17 +219,72 @@ function eventRow(ev, withSession) {
     el('td', { class: 'nowrap' }, ev.name, ev.kind !== 'tool' && el('span', { class: 'kind src' }, ev.kind)),
     withSession && el('td', { class: 'nowrap mono' }, ev.session_id ? el('a', { href: `#/session/${ev.session_id}` }, shortId(ev.session_id)) : el('span', { class: 'muted' }, 'dashboard')),
     el('td', { class: `sum ${failed ? 'invalid' : ''}`, title: negative ? `invalid case: ${negative} · ${text}` : text }, negative && el('span', { class: 'tag' }, `invalid case: ${negative}`), text));
-  tr.onclick = tr.onkeydown = (e) => {
-    if (e.type === 'keydown' && e.key !== 'Enter') return;
-    document.querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel'));
-    tr.classList.add('sel');
-    showDetail(...eventDetail(ev));
-  };
+  tr.onclick = () => select(tr, () => { onSelect?.(ev); showDetail(...eventDetail(ev)); });
+  tr.onkeydown = rowKeys;
   return tr;
+}
+
+function select(tr, show) {
+  document.querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel'));
+  tr.classList.add('sel');
+  show();
+}
+
+// Enter opens a row; the arrow keys move between rows and skip run headings.
+function rowKeys(e) {
+  if (e.target !== e.currentTarget) return;
+  if (e.key === 'Enter') return e.currentTarget.click();
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  let next = e.currentTarget;
+  do next = e.key === 'ArrowDown' ? next.nextElementSibling : next.previousElementSibling;
+  while (next && !next.classList.contains('ev'));
+  next?.focus();
 }
 
 // The status column shows only a dot, so its heading is for screen readers.
 const thead = (...cols) => el('thead', {}, el('tr', {}, ...cols.map((h) => el('th', {}, h === 'Status' ? el('span', { class: 'vh' }, h) : h))));
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// An event table with a search box and a failures-only switch. Live events redraw it without losing the filter or the selected row.
+function eventList({ withSession = false, heading, empty }) {
+  let events = [];
+  let selected = null;
+  let loading = true;
+  const cols = withSession ? 5 : 4;
+  const search = el('input', { type: 'search', placeholder: 'Filter by name or summary', 'aria-label': 'Filter events' });
+  const failures = el('input', { type: 'checkbox' });
+  const count = el('small', { class: 'muted', 'aria-live': 'polite' });
+  const tbody = el('tbody', {}, el('tr', {}, el('td', { colspan: cols, class: 'muted' }, 'Loading…')));
+  const message = (node) => tbody.replaceChildren(el('tr', {}, el('td', { colspan: cols, class: 'muted' }, node)));
+  const render = () => {
+    if (loading) return;
+    const q = search.value.trim().toLowerCase();
+    const shown = events.filter((ev) => (!failures.checked || ev.ok === 0) && (!q || `${ev.name} ${summary(ev)} ${ev.session_id ?? ''}`.toLowerCase().includes(q)));
+    const rows = [];
+    let group;
+    for (const ev of shown) {
+      if (heading && ev.run_id !== group) { group = ev.run_id; rows.push(el('tr', { class: 'group' }, el('td', { colspan: cols }, heading(group)))); }
+      const tr = eventRow(ev, withSession, () => { selected = ev.id; });
+      if (ev.id === selected) tr.classList.add('sel');
+      rows.push(tr);
+    }
+    count.textContent = shown.length === events.length ? plural(events.length, 'event') : `${shown.length} of ${events.length}`;
+    if (rows.length) tbody.replaceChildren(...rows);
+    else message(events.length ? 'No events match the filter.' : empty);
+  };
+  search.oninput = debounce(render, 150);
+  failures.onchange = render;
+  const toolbar = el('div', { class: 'toolbar' }, search, el('label', { class: 'check' }, failures, 'Failures only'), count);
+  return {
+    node: el('div', {}, toolbar, el('div', { class: 'scroll' }, el('table', {}, thead('Time', 'Status', 'Name', ...(withSession ? ['Session'] : []), 'Summary'), tbody))),
+    set(list) { events = list; loading = false; render(); },
+    fail(err) { loading = true; message(failed(err)); },
+    get events() { return events; },
+    render,
+  };
+}
+
 const detailPanel = (hint) => el('section', { class: 'sticky' }, el('h2', {}, 'Detail'), el('div', { class: 'panel', id: 'detail' }, el('p', { class: 'desc' }, hint)));
 const failed = (err) => el('p', { class: 'invalid' }, `Could not load: ${err.message}`);
 
@@ -235,9 +292,7 @@ const failed = (err) => el('p', { class: 'invalid' }, `Could not load: ${err.mes
 const views = {
   async overview() {
     const sessionsBox = el('div', { class: 'panel' }, el('span', { class: 'muted' }, 'Loading…'));
-    const tbody = el('tbody', {}, el('tr', {}, el('td', { colspan: 5, class: 'muted' }, 'Loading…')));
-    const events = [];
-    const render = () => tbody.replaceChildren(...(events.length ? events.map((e) => eventRow(e, true)) : [el('tr', {}, el('td', { colspan: 5, class: 'muted' }, 'Waiting for the first event. Connect an agent to /mcp.'))]));
+    const list = eventList({ withSession: true, empty: `Waiting for the first event. Connect an agent to ${location.origin}/mcp.` });
     const loadSessions = async () => {
       try {
         const list = await getJson('/api/sessions');
@@ -247,16 +302,15 @@ const views = {
       } catch (err) { sessionsBox.replaceChildren(failed(err)); }
     };
     const reloadSessions = debounce(loadSessions);
-    try { events.push(...(await getJson('/api/events'))); render(); } catch (err) { tbody.replaceChildren(el('tr', {}, el('td', { colspan: 5 }, failed(err)))); }
+    try { list.set(await getJson('/api/events')); } catch (err) { list.fail(err); }
     loadSessions();
     return {
       nodes: [
         el('section', {}, el('h2', {}, 'Sessions'), sessionsBox),
-        el('section', {}, el('h2', {}, 'Live events'), el('div', { class: 'scroll' }, el('table', {},
-          thead('Time', 'Status', 'Name', 'Session', 'Summary'), tbody))),
+        el('section', {}, el('h2', {}, 'Live events'), list.node),
         detailPanel('Pick an event to see its input and output.'),
       ],
-      onEvent(ev) { events.unshift(ev); events.length = Math.min(events.length, 500); render(); reloadSessions(); },
+      onEvent(ev) { list.set([ev, ...list.events].slice(0, 500)); reloadSessions(); },
     };
   },
 
@@ -265,28 +319,19 @@ const views = {
     try { data = await getJson(`/api/sessions/${encodeURIComponent(id)}`); }
     catch (err) { return { nodes: [el('section', {}, el('h2', {}, 'Session'), failed(err), el('a', { href: '#/' }, 'Back to overview'))] }; }
     const { session, runs, entities } = data;
-    const events = data.events.reverse(); // oldest first reads like a timeline
     const runName = (rid) => { const r = runs.find((x) => x.id === rid); return r ? `Run ${r.id}: ${r.flow}${r.scenario ? ' / ' + r.scenario : ''}` : 'Outside a run'; };
-    const tbody = el('tbody');
-    const render = () => {
-      const rows = [];
-      let current;
-      for (const ev of events) {
-        if (ev.run_id !== current) { current = ev.run_id; rows.push(el('tr', { class: 'group' }, el('td', { colspan: 4 }, runName(current)))); }
-        rows.push(eventRow(ev, false));
-      }
-      tbody.replaceChildren(...(rows.length ? rows : [el('tr', {}, el('td', { colspan: 4, class: 'muted' }, 'No events yet.'))]));
-    };
-    render();
+    const list = eventList({ heading: runName, empty: 'No events yet.' });
+    list.set(data.events.reverse()); // oldest first reads like a timeline
     const runsBox = el('div', { class: 'panel' }, ...(runs.length ? runs.map((r) => el('div', { class: 'run' },
       el('span', { class: `kind ${r.status}` }, r.status), el('b', {}, `${r.flow}${r.scenario ? ' / ' + r.scenario : ''}`),
       el('small', { class: 'muted' }, new Date(r.started_at).toLocaleTimeString()), r.summary && el('p', {}, r.summary))) : [el('span', { class: 'muted' }, 'No runs. The agent starts one with start_run.')]));
     const dataBox = el('div', { class: 'panel scroll' });
-    const renderData = (list) => dataBox.replaceChildren(list.length
+    const renderData = (items) => dataBox.replaceChildren(items.length
       ? el('table', {}, thead('Kind', 'Label', 'Run'),
-          el('tbody', {}, ...list.map((en) => {
+          el('tbody', {}, ...items.map((en) => {
             const tr = el('tr', { class: 'ev', tabindex: 0 }, el('td', {}, el('span', { class: 'kind' }, en.kind)), el('td', {}, en.label), el('td', { class: 'muted' }, en.run_id ?? '–'));
-            tr.onclick = () => showDetail(...entityDetail(en));
+            tr.onclick = () => select(tr, () => showDetail(...entityDetail(en)));
+            tr.onkeydown = rowKeys;
             return tr;
           })))
       : el('span', { class: 'muted' }, 'No generated data yet.'));
@@ -301,8 +346,7 @@ const views = {
           el('section', {}, el('h2', {}, session.name ?? session.client ?? 'Session'),
             el('p', { class: 'desc' }, `${session.client ?? 'Unknown client'} · started ${new Date(session.started_at).toLocaleString()} · ${session.id}`)),
           el('section', {}, el('h2', {}, 'Runs'), runsBox),
-          el('section', {}, el('h2', {}, 'Timeline'), el('div', { class: 'scroll' }, el('table', {},
-            thead('Time', 'Status', 'Name', 'Summary'), tbody))),
+          el('section', {}, el('h2', {}, 'Timeline'), list.node),
           el('section', {}, el('h2', {}, 'Generated data'), dataBox)),
         detailPanel('Pick an event or a generated item to see it here.'),
       ],
@@ -310,8 +354,7 @@ const views = {
         if (ev.session_id !== id) return;
         // A run change redraws the page so status badges stay right; other events append in place.
         if (ev.name === 'start_run' || ev.name === 'finish_run') return route();
-        events.push(ev);
-        render();
+        list.set([...list.events, ev]);
         reloadData();
       },
     };
