@@ -66,10 +66,66 @@ Then connect your agent and open the dashboard at http://localhost:4810.
 | | `assert` | Checks the final state: `value` or a `request` to send, plus checks (`eq`, `gt`, `contains`, `matches`, `length` and more) on dot and bracket paths. Decimal strings and numbers compare exactly. |
 | | `ledger_check` | Checks ledger entries with exact math: balanced per currency, no negative accounts, reported balances match, no entry id twice. |
 | Record | `name_session`, `start_run`, `record_step`, `finish_run` | Group the test into runs. `record_step` calls your API and stores the request and response, with secret headers masked. |
+| | `save_flow` | Saves a run as a flow file in `.stagebank/flows/`, so CI can repeat it with `stagebank run`. |
 
 Every generated value has `test: true`, `expect: "valid"` or `"invalid"`, the `reason` when invalid, and `sources`: the rules it follows, each with a link and the date it was checked. The same `seed` gives the same value.
 
 All tools are also on the REST API at `POST /api/tools/<name>` (send a JSON body with `content-type: application/json`), and in the dashboard playground.
+
+## Run saved flows in CI
+
+After your agent tests a flow, ask it to save the run with `save_flow`. The flow file lists the tool calls in order. Ids and tokens that one step returns become references in later steps, such as `${create_customer.response.body.id}`. Masked headers and query parameters, and credential fields in bodies such as `password` or `client_secret`, become `${env.NAME}`, which CI sets. Check the file before you commit it: a secret in a URL path or an unusual field name is kept as recorded. A signature header that depends on the body, such as a webhook HMAC, cannot be replayed yet: the body changes each run. Webhook signing comes with the webhook tools. Add failure scenarios that override step arguments, and write each one as what a correct app does.
+
+```yaml
+flow: onboarding
+seed: 1                 # every run sends the same generated data
+vars: { base_url: http://localhost:4900 }
+steps:
+  - id: customer
+    tool: persona
+    args: { country: IN }
+  - id: create_customer
+    tool: record_step
+    args:
+      name: create customer
+      request: { method: POST, url: '${vars.base_url}/customers', body: { full_name: '${customer.name.full}', dob: '${customer.dob}' } }
+      expect_status: 201
+scenarios:
+  happy: {}
+  under_18:
+    steps:
+      customer: { args: { invalid: dob_under_18 } }
+      create_customer: { args: { expect_status: 422 } }
+```
+
+Run the flows without an agent:
+
+```bash
+npx stagebank run                       # every file in .stagebank/flows
+npx stagebank run --scenario happy      # one scenario
+npx stagebank run --seed 7 --json       # other data, machine-readable report
+npx stagebank run --var base_url=http://app:3000   # point the flow at another host
+```
+
+It exits with 1 when a scenario fails, and with 2 when a flow file or an argument is invalid or no flow file is found. A scenario that skips every step fails. Each scenario is also a run on the dashboard when you use the same data folder, and env values a step uses are masked there.
+
+A GitHub Actions job:
+
+```yaml
+jobs:
+  stagebank:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm start &                # your app
+      - run: npx wait-on http://localhost:3000/health
+      - run: npx stagebank run
+        env:
+          AUTHORIZATION: Bearer ${{ secrets.TEST_API_TOKEN }}
+```
 
 ## Data you can trust
 

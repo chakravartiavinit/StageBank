@@ -8,14 +8,14 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { openDb, type EventInput } from './db.ts';
+import { createInvoker, parseArgs, toolsByName } from './invoke.ts';
 import { tools } from './tools/index.ts';
-import { ToolError, type Tool, type ToolContext } from './tools/tool.ts';
+import { ToolError } from './tools/tool.ts';
 
 // src/ and dist/ both sit one level below the package root.
 const root = new URL('../', import.meta.url);
 export const version: string = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).version;
 const dashboard = readFileSync(new URL('public/index.html', root));
-const byName = new Map(tools.map((t) => [t.name, t]));
 const toolList = tools.map((t) => ({
   name: t.name,
   title: t.title,
@@ -53,31 +53,7 @@ export async function startServer({
   };
 
   // MCP and REST both run tools through here, so every call is recorded the same way.
-  async function invoke(tool: Tool, args: Record<string, unknown>, sessionId: string | undefined, kind: 'tool' | 'api') {
-    const runId = db.openRun(sessionId)?.id;
-    const entities: [string, string, unknown][] = [];
-    const ctx: ToolContext = {
-      sessionId,
-      runId,
-      db,
-      dataDir,
-      entity: (k, label, data) => entities.push([k, label, data]),
-      record: (e) => record({ ...e, sessionId, runId }),
-    };
-    const input = tool.redact ? tool.redact(args) : args;
-    try {
-      const output = await tool.run(args, ctx);
-      // start_run opens a run and finish_run closes one; both calls belong to that run.
-      // A tool reports a failed step or check with `ok: false` in its output.
-      const ok = (output as { ok?: unknown } | null)?.ok !== false;
-      const row = record({ sessionId, runId: db.openRun(sessionId)?.id ?? runId, kind, name: tool.name, input, output: tool.redactOutput ? tool.redactOutput(output) : output, ok });
-      for (const [k, label, data] of entities) db.addEntity(row, k, label, data);
-      return output;
-    } catch (err) {
-      record({ sessionId, runId, kind, name: tool.name, input, output: { error: (err as Error).message }, ok: false });
-      throw err;
-    }
-  }
+  const invoke = createInvoker({ db, dataDir, record });
 
   function buildMcp() {
     const mcp = new McpServer({ name: 'stagebank', version });
@@ -157,9 +133,9 @@ export async function startServer({
         if (!req.headers['content-type']?.startsWith('application/json')) {
           return sendJson(res, 415, { error: 'Send the arguments as JSON with content-type: application/json' });
         }
-        const tool = byName.get(toolMatch[1]);
+        const tool = toolsByName.get(toolMatch[1]);
         if (!tool) return sendJson(res, 404, { error: `Unknown tool ${toolMatch[1]}` });
-        const parsed = z.object(tool.input).strict().safeParse(body ?? {});
+        const parsed = parseArgs(tool, body);
         if (!parsed.success) return sendJson(res, 400, { error: parsed.error.issues });
         try {
           return sendJson(res, 200, await invoke(tool, parsed.data, undefined, 'api'));
