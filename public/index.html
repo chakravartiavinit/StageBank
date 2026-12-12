@@ -5,53 +5,115 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stagebank</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#f2f4f7);--mute:light-dark(#5b6470,#a2abb6);--rule:light-dark(#e3e6ea,#262b33);--panel:light-dark(#f6f7f9,#151a21);--accent:light-dark(#007a45,#2fbf71);--bad:light-dark(#c4201a,#ff6b63)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#f2f4f7);--mute:light-dark(#5b6470,#a2abb6);--rule:light-dark(#e3e6ea,#262b33);--panel:light-dark(#f6f7f9,#151a21);--accent:light-dark(#007a45,#2fbf71);--bad:light-dark(#c4201a,#ff6b63);--warn:light-dark(#8a5300,#e8a93b);
+  --accent-soft:color-mix(in srgb,var(--accent) 14%,var(--bg));--bad-soft:color-mix(in srgb,var(--bad) 13%,var(--bg));--warn-soft:color-mix(in srgb,var(--warn) 15%,var(--bg));
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--r:10px;--r-sm:6px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;padding:18px max(4vw,16px);border-bottom:1px solid var(--rule)}
-header h1{margin:0;font-size:22px;letter-spacing:-.01em}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px max(4vw,16px);border-bottom:1px solid var(--rule);background:var(--bg)}
+header h1{margin:0;font-size:19px;letter-spacing:-.01em}
 header h1 a{text-decoration:none}
-nav{display:flex;gap:14px;font-size:14px}
-nav a{color:var(--mute);text-decoration:none;font-weight:600}
-nav a[aria-current=page]{color:var(--ink)}
-#status{margin-left:auto;font-size:13px;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:2px;font-size:14px}
+nav a{color:var(--mute);text-decoration:none;font-weight:600;padding:5px 10px;border-radius:var(--r-sm)}
+nav a:hover{color:var(--ink);background:var(--panel)}
+nav a[aria-current=page]{color:var(--ink);background:var(--panel)}
+#status{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--mute)}
+#status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#status.live{color:var(--accent)}
+#status.down{color:var(--bad)}
 main{display:grid;grid-template-columns:280px minmax(0,1fr) minmax(0,420px);gap:20px;padding:20px max(4vw,16px)}
 main.two{grid-template-columns:minmax(0,1fr) minmax(0,420px)}
+main.one{grid-template-columns:minmax(0,1fr)}
 section h2{font-size:15px;margin:0 0 10px}
-section+section h2{margin-top:0}
 .stack{display:grid;gap:20px;align-content:start}
-.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px}
-.session{display:block;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px;text-decoration:none}
-.session:last-child,.run:last-child{border-bottom:0}
-.session b{display:block}
-.session small,.muted{color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:var(--r);padding:14px}
+.run:last-child{border-bottom:0}
+.muted{color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{display:grid;align-content:start;text-align:left;padding:10px 14px;border:1px solid var(--rule);border-radius:var(--r);background:var(--panel);color:var(--ink);font-weight:400;text-decoration:none}
+.stat b{font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;font-weight:600;color:var(--mute)}
+.stat small{font-size:12px;color:var(--mute)}
+a.stat:hover,button.stat:hover{border-color:var(--mute)}
+.stat.bad b{color:var(--bad)}
+.sessions{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:10px}
+.session{display:grid;align-content:start;gap:2px;padding:10px 12px;border:1px solid var(--rule);border-radius:var(--r);background:var(--panel);font-size:14px;text-decoration:none}
+.session:hover{border-color:var(--mute)}
+.session b{overflow-wrap:anywhere}
+.session small{color:var(--mute)}
+.counts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .run{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
 .run p{flex-basis:100%;margin:0;color:var(--mute)}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{text-align:left;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--rule)}
-td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{text-align:left;color:var(--mute);font-weight:600;font-size:13px;padding:6px 8px;border-bottom:1px solid var(--rule)}
+td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:baseline}
 td.sum{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:600px){td.sum{min-width:200px}}
-td:first-child,td:nth-child(2){white-space:nowrap}
-tr.ev{cursor:pointer}tr.ev:hover,tr.sel{background:var(--panel)}
+@media(max-width:600px){
+  td.sum{min-width:200px}
+  /* Phones: each event becomes two lines (time, status, name, then the summary) instead of a table that scrolls sideways. */
+  table.events,table.events tbody,table.events tr.group{display:block}
+  table.events thead{display:none}
+  table.events tr.ev{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:baseline;border-bottom:1px solid var(--rule)}
+  table.events tr.ev td{border:0}
+  table.events tr.group td{display:block}
+  table.events td.sum{grid-column:1/-1;width:auto;max-width:none;min-width:0;padding-top:0}
+}
+td.nowrap,td:first-child{white-space:nowrap}
+.mono{font-family:var(--mono);font-size:12.5px}
+tr.ev{cursor:pointer}tr.ev:hover{background:var(--panel)}
+tr.sel,tr.sel:hover{background:var(--accent-soft)}
 tr.group td{font-weight:700;background:var(--panel);font-size:13px}
-.kind{font-size:12px;font-weight:700;padding:1px 7px;border-radius:4px;background:var(--rule);white-space:nowrap}
-.kind.passed{background:var(--accent);color:var(--bg)}
-.kind.failed,.kind.aborted{background:var(--bad);color:var(--bg)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);vertical-align:middle}
+.dot.bad{background:var(--bad)}
+.kind{font-size:12px;font-weight:700;padding:1px 7px;border-radius:var(--r-sm);background:var(--rule);white-space:nowrap}
+.kind.passed{background:var(--accent-soft);color:var(--accent)}
+.kind.failed,.kind.aborted{background:var(--bad-soft);color:var(--bad)}
+.kind.src{margin-left:6px;font-weight:600}
+.kind.running{background:var(--warn-soft);color:var(--warn)}
+.tag{font-size:12px;font-weight:600;padding:0 6px;border-radius:var(--r-sm);background:var(--warn-soft);color:var(--warn);margin-right:6px;white-space:nowrap}
 .invalid{color:var(--bad);font-weight:600}
-pre{margin:0;font-size:12.5px;line-height:1.5;overflow:auto;max-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}
+pre{margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.5;overflow:auto;max-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}
+.detail{display:grid;gap:14px}
+.detail h3{font-size:13px;margin:0;color:var(--mute);font-weight:600}
+.detail .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.detail .head b{font-size:15px;overflow-wrap:anywhere}
+.block{display:grid;gap:6px}
+.block .bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.block pre{background:var(--bg);border:1px solid var(--rule);border-radius:var(--r-sm);padding:10px;max-height:50vh}
+button.small{padding:2px 9px;font-size:12px;background:var(--bg);color:var(--ink)}
+button.small:hover{background:var(--rule)}
+.callout{white-space:pre-line;margin:0;padding:8px 10px;border-radius:var(--r-sm);background:var(--bad-soft);color:var(--bad);font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.sources{margin:0;padding-left:18px;font-size:13px;display:grid;gap:6px}
+.sources small{display:block;color:var(--mute)}
+details>summary{cursor:pointer;font-size:13px;color:var(--mute);font-weight:600}
+details[open]>summary{margin-bottom:6px}
+.j-k{color:var(--ink)}.j-s{color:var(--accent)}.j-n{color:var(--warn)}.j-l{color:var(--mute)}
+.sticky{align-self:start;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
 form{display:grid;gap:8px;margin-bottom:12px}
 label{font-size:13px;color:var(--mute);display:grid;gap:3px}
 label.check{display:flex;gap:6px;align-items:center}
 select,input,textarea,button{font:inherit;padding:7px 9px;border-radius:7px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
-textarea{font-family:ui-monospace,monospace;font-size:13px;min-height:64px}
+textarea{font-family:var(--mono);font-size:13px;min-height:64px}
 button{background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
 button:disabled{opacity:.6;cursor:progress}
+button.secondary{background:var(--bg);color:var(--ink)}
+.fields{display:grid;gap:8px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .scroll{overflow-x:auto}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:8px}
+.toolbar input[type=search]{flex:1 1 220px;padding:5px 9px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{padding:3px 11px;border-radius:999px;border:1px solid var(--rule);background:var(--bg);color:var(--mute);font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.chip:hover{color:var(--ink)}
+.chip[aria-current],.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.intro{display:grid;gap:8px}
+.title{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+.title h2{margin:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .desc{font-size:13px;color:var(--mute);margin:0}
-@media(max-width:1100px){main,main.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1100px){main,main.two{grid-template-columns:minmax(0,1fr)}.sticky{position:static;max-height:none}}
 </style>
 </head>
 <body>
@@ -59,6 +121,8 @@ button:disabled{opacity:.6;cursor:progress}
   <h1><a href="#/">Stagebank</a></h1>
   <nav aria-label="Main">
     <a href="#/" data-route="overview">Overview</a>
+    <a href="#/runs" data-route="runs">Runs</a>
+    <a href="#/data" data-route="data">Data</a>
     <a href="#/playground" data-route="playground">Playground</a>
   </nav>
   <span id="status" role="status">Connecting…</span>
@@ -94,7 +158,8 @@ function summary(ev) {
   if (ev.ok === 0 && out?.error) return out.error;
   if (ev.kind === 'session') return input?.name ?? 'client';
   if (!out || typeof out !== 'object') return '';
-  if (ev.name === 'persona') return `${out.name?.full}, ${out.address?.city}${out.expect === 'invalid' ? ' · invalid: ' + out.invalid_case : ''}`;
+  if (ev.name === 'persona') return `${out.name?.full}, ${out.address?.city}`;
+  if (ev.name === 'bank' && out.details) return [out.country, out.rail, out.details.vpa ?? out.details.account_number ?? out.details.iban, out.details.ifsc ?? out.details.routing_number].filter(Boolean).join(' ');
   if (ev.name === 'record_step') return `${out.step}: ${out.request?.method} ${out.request?.url} → ${out.response?.status}${out.reason ? ' · ' + out.reason : ''}`;
   if (ev.name === 'name_session') return out.name;
   if (ev.name === 'start_run') return `${out.flow}${out.scenario ? ' / ' + out.scenario : ''}`;
@@ -102,68 +167,249 @@ function summary(ev) {
   if (ev.name === 'race' || ev.name === 'assert') return `${out.step}: ${out.ok ? 'ok' : out.reason}`;
   if (ev.name === 'save_flow') return out.path;
   if (ev.name === 'ledger_check') return out.ok ? 'ledger ok' : `${out.violations?.length} violation${out.violations?.length === 1 ? '' : 's'}: ${out.violations?.[0]?.detail ?? ''}`;
-  if (out.expect === 'invalid') return `invalid: ${out.invalid_case}`;
   if (out.address && out.network) return `${out.network} ${out.address}`;
   if (out.tx_hash) return `${out.network ?? ''} tx ${out.tx_hash}`;
   if (out.value) return `${out.type ?? ''} ${out.value}`;
   return Object.keys(out).slice(0, 4).join(', ');
 }
 
-function showDetail(obj) {
+// JSON with keys, strings, numbers and literals marked for colour. Built from text nodes, so values are never parsed as HTML.
+function jsonView(value) {
+  const text = JSON.stringify(value, null, 2) ?? 'null';
+  const pre = el('pre');
+  let last = 0;
+  for (const m of text.matchAll(/("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)) {
+    pre.append(text.slice(last, m.index), el('span', { class: m[1] ? (m[2] ? 'j-k' : 'j-s') : m[3] ? 'j-l' : 'j-n' }, m[1] ?? m[0]), m[2] ?? '');
+    last = m.index + m[0].length;
+  }
+  pre.append(text.slice(last));
+  return pre;
+}
+
+// A titled JSON block with a Copy button. "Copied" shows only after the clipboard accepts the text.
+function block(title, value) {
+  const copy = el('button', { type: 'button', class: 'small', 'aria-label': `Copy ${title.toLowerCase()}` }, 'Copy');
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(value, null, 2)); copy.textContent = 'Copied'; }
+    catch { copy.textContent = 'Copy failed'; }
+    setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+  };
+  return el('div', { class: 'block' }, el('div', { class: 'bar' }, el('h3', {}, title), copy), jsonView(value));
+}
+
+// Links come from recorded data, so only http and https URLs become links; anything else (javascript:, data:) stays text.
+const webUrl = (u) => { try { return ['http:', 'https:'].includes(new URL(u).protocol) ? u : null; } catch { return null; } };
+
+// Every rule carries its source, so the reader can check it instead of trusting it.
+const sourcesList = (sources) => Array.isArray(sources) && sources.length > 0 && el('div', { class: 'block' }, el('h3', {}, 'Sources'),
+  el('ul', { class: 'sources' }, ...sources.map((src) => el('li', {},
+    webUrl(src.url) ? el('a', { href: src.url, target: '_blank', rel: 'noreferrer' }, src.source ?? src.url) : src.source ?? src.url,
+    el('small', {}, src.rule, src.checked ? ` · checked ${src.checked}` : '')))));
+const withoutSources = (obj) => (obj && typeof obj === 'object' && !Array.isArray(obj) && 'sources' in obj ? (({ sources, ...rest }) => rest)(obj) : obj);
+const explorer = (obj) => webUrl(obj?.explorer_url) && el('a', { href: obj.explorer_url, target: '_blank', rel: 'noreferrer' }, 'Open in block explorer');
+
+function showDetail(...nodes) {
   const d = $('detail');
-  d.className = '';
-  d.textContent = JSON.stringify(obj, null, 2);
+  d.replaceChildren(el('div', { class: 'detail' }, ...nodes));
   // In one-column layouts the pane sits below the lists; bring it into view so the click has visible feedback.
   const r = d.getBoundingClientRect();
   if (r.top > innerHeight || r.bottom < 0) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function eventRow(ev, withSession) {
+function eventDetail(ev) {
+  const input = parse(ev.input);
+  const out = parse(ev.output);
+  const failed = ev.ok === 0;
+  const reason = failed ? out?.error ?? out?.reason : null;
+  const head = el('div', { class: 'head' },
+    el('b', {}, ev.name), el('span', { class: `kind ${failed ? 'failed' : 'passed'}` }, failed ? 'failed' : 'ok'), ev.kind !== 'tool' && el('span', { class: 'kind' }, ev.kind),
+    el('small', { class: 'muted' }, new Date(ev.ts).toLocaleString()),
+    ev.session_id && el('small', {}, el('a', { href: `#/session/${ev.session_id}` }, 'Session')),
+    ev.run_id && el('small', {}, el('a', { href: `#/run/${ev.run_id}` }, `Run ${ev.run_id}`)));
+  const callout = reason && el('p', { class: 'callout' }, typeof reason === 'string' ? reason : JSON.stringify(reason));
+  const inputBlock = el('details', { open: ev.kind === 'session' || null }, el('summary', {}, 'Input'), block('Input', input));
+  if (ev.name === 'record_step' && out?.request) {
+    const line = `${out.request.method} ${out.request.url} → ${out.response?.status ?? 'no response'}${out.duration_ms != null ? ` · ${out.duration_ms} ms` : ''}`;
+    return [head, el('p', { class: 'desc mono' }, line), callout, block('Request', out.request), out.response && block('Response', out.response), inputBlock];
+  }
+  return [head, callout, explorer(out), block('Output', withoutSources(out)), sourcesList(out?.sources), inputBlock];
+}
+
+function entityDetail(en) {
+  const data = parse(en.data);
+  return [el('div', { class: 'head' }, el('b', {}, en.label), el('span', { class: 'kind' }, en.kind),
+    en.run_id && el('small', {}, el('a', { href: `#/run/${en.run_id}` }, `Run ${en.run_id}`))),
+    explorer(data), block('Data', withoutSources(data)), sourcesList(data?.sources)];
+}
+
+// Session ids from `stagebank run` start with "run-"; keep enough of them to tell two apart.
+const shortId = (id) => id.slice(0, id.startsWith('run-') ? 12 : 8);
+
+function eventRow(ev, withSession, onSelect) {
   const text = summary(ev);
+  const out = parse(ev.output);
+  // Data generated on purpose to be invalid is a test input, not a failure, so it gets a tag instead of red text.
+  const negative = out?.expect === 'invalid' ? out.invalid_case : null;
+  const failed = ev.ok === 0;
   const tr = el('tr', { class: 'ev', tabindex: 0 },
-    el('td', {}, time(ev.ts)),
-    el('td', {}, el('span', { class: 'kind' }, ev.kind)),
-    el('td', {}, ev.name),
-    withSession && el('td', { class: 'muted' }, ev.session_id ? el('a', { href: `#/session/${ev.session_id}` }, ev.session_id.slice(0, 8)) : 'dashboard'),
-    el('td', { class: `sum ${ev.ok === 0 || text.includes('invalid') ? 'invalid' : ''}`, title: text }, text));
-  tr.onclick = tr.onkeydown = (e) => {
-    if (e.type === 'keydown' && e.key !== 'Enter') return;
-    document.querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel'));
-    tr.classList.add('sel');
-    showDetail({ ...ev, input: parse(ev.input), output: parse(ev.output) });
-  };
+    el('td', { class: 'mono muted' }, time(ev.ts)),
+    el('td', {}, el('span', { class: `dot ${failed ? 'bad' : ''}`, role: 'img', 'aria-label': failed ? 'failed' : 'ok', title: failed ? 'Failed' : 'OK' })),
+    el('td', { class: 'nowrap' }, ev.name, ev.kind !== 'tool' && el('span', { class: 'kind src' }, ev.kind)),
+    withSession && el('td', { class: 'nowrap mono' }, ev.session_id ? el('a', { href: `#/session/${ev.session_id}` }, shortId(ev.session_id)) : el('span', { class: 'muted' }, 'dashboard')),
+    el('td', { class: `sum ${failed ? 'invalid' : ''}`, title: negative ? `invalid case: ${negative} · ${text}` : text }, negative && el('span', { class: 'tag' }, `invalid case: ${negative}`), text));
+  tr.onclick = () => select(tr, () => { onSelect?.(ev); showDetail(...eventDetail(ev)); });
+  tr.onkeydown = rowKeys;
   return tr;
 }
 
-const detailPanel = (hint) => el('section', {}, el('h2', {}, 'Detail'), el('div', { class: 'panel' }, el('pre', { id: 'detail', class: 'muted' }, hint)));
+function select(tr, show) {
+  document.querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel'));
+  tr.classList.add('sel');
+  show();
+}
+
+// Enter opens a row; the arrow keys move between rows and skip run headings.
+function rowKeys(e) {
+  if (e.target !== e.currentTarget) return;
+  if (e.key === 'Enter') return e.currentTarget.click();
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  let next = e.currentTarget;
+  do next = e.key === 'ArrowDown' ? next.nextElementSibling : next.previousElementSibling;
+  while (next && !next.classList.contains('ev'));
+  next?.focus();
+}
+
+// The status column shows only a dot, so its heading is for screen readers.
+const thead = (...cols) => el('thead', {}, el('tr', {}, ...cols.map((h) => el('th', {}, h === 'Status' ? el('span', { class: 'vh' }, h) : h))));
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// An event table with a search box and a failures-only switch. Live events redraw it without losing the filter or the selected row.
+function eventList({ withSession = false, heading, empty }) {
+  let events = [];
+  let selected = null;
+  let loading = true;
+  const cols = withSession ? 5 : 4;
+  const search = el('input', { type: 'search', placeholder: 'Filter by name or summary', 'aria-label': 'Filter events' });
+  const failures = el('input', { type: 'checkbox' });
+  const count = el('small', { class: 'muted', 'aria-live': 'polite' });
+  const tbody = el('tbody', {}, el('tr', {}, el('td', { colspan: cols, class: 'muted' }, 'Loading…')));
+  const message = (node) => tbody.replaceChildren(el('tr', {}, el('td', { colspan: cols, class: 'muted' }, node)));
+  const render = () => {
+    if (loading) return;
+    const q = search.value.trim().toLowerCase();
+    const shown = events.filter((ev) => (!failures.checked || ev.ok === 0) && (!q || `${ev.name} ${summary(ev)} ${ev.session_id ?? ''}`.toLowerCase().includes(q)));
+    const rows = [];
+    let group;
+    for (const ev of shown) {
+      if (heading && ev.run_id !== group) { group = ev.run_id; rows.push(el('tr', { class: 'group' }, el('td', { colspan: cols }, heading(group)))); }
+      const tr = eventRow(ev, withSession, () => { selected = ev.id; });
+      if (ev.id === selected) tr.classList.add('sel');
+      rows.push(tr);
+    }
+    count.textContent = shown.length === events.length ? plural(events.length, 'event') : `${shown.length} of ${events.length}`;
+    if (rows.length) tbody.replaceChildren(...rows);
+    else message(events.length ? 'No events match the filter.' : empty);
+  };
+  search.oninput = debounce(render, 150);
+  failures.onchange = render;
+  const toolbar = el('div', { class: 'toolbar' }, search, el('label', { class: 'check' }, failures, 'Failures only'), count);
+  return {
+    node: el('div', {}, toolbar, el('div', { class: 'scroll' }, el('table', { class: 'events' }, thead('Time', 'Status', 'Name', ...(withSession ? ['Session'] : []), 'Summary'), tbody))),
+    set(list) { events = list; loading = false; render(); },
+    fail(err) { loading = true; message(failed(err)); },
+    showFailures() { failures.checked = true; render(); toolbar.scrollIntoView({ behavior: 'smooth', block: 'center' }); failures.focus(); },
+    get events() { return events; },
+    render,
+  };
+}
+
+const runTitle = (r) => `${r.flow}${r.scenario ? ' / ' + r.scenario : ''}`;
+const badgeText = (status, text) => el('span', { class: `kind ${status}` }, text);
+const badge = (status) => badgeText(status, status);
+// Today's times need no date; older ones do.
+const when = (ts) => { const d = new Date(ts); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString() : d.toLocaleString(); };
+const took = (from, to) => {
+  if (!to) return '–';
+  const ms = new Date(to) - new Date(from);
+  return ms < 1000 ? `${ms} ms` : ms < 60000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`;
+};
+
+function entityTable(items, empty, withRun = true) {
+  if (!items.length) return el('p', { class: 'desc' }, empty);
+  return el('div', { class: 'scroll' }, el('table', {}, thead('Kind', 'Label', ...(withRun ? ['Run'] : [])), el('tbody', {}, ...items.map((en) => {
+    const tr = el('tr', { class: 'ev', tabindex: 0 }, el('td', {}, el('span', { class: 'kind' }, en.kind)), el('td', {}, en.label),
+      withRun && el('td', { class: 'muted' }, en.run_id ? el('a', { href: `#/run/${en.run_id}` }, String(en.run_id)) : '–'));
+    tr.onclick = () => select(tr, () => showDetail(...entityDetail(en)));
+    tr.onkeydown = rowKeys;
+    return tr;
+  }))));
+}
+
+function runRow(r) {
+  const tr = el('tr', { class: 'ev', tabindex: 0 },
+    el('td', {}, badge(r.status)),
+    el('td', { class: 'nowrap' }, el('a', { href: `#/run/${r.id}` }, runTitle(r))),
+    el('td', { class: 'nowrap' }, r.session_id ? el('a', { href: `#/session/${r.session_id}` }, r.session_name ?? r.session_client ?? shortId(r.session_id)) : el('span', { class: 'muted' }, 'none')),
+    el('td', { class: 'nowrap mono muted' }, when(r.started_at)),
+    el('td', { class: 'nowrap mono muted' }, took(r.started_at, r.finished_at)),
+    el('td', { class: 'sum muted', title: r.summary ?? '' }, r.summary ?? ''));
+  tr.onclick = (e) => { if (!e.target.closest('a')) location.hash = `#/run/${r.id}`; };
+  tr.onkeydown = rowKeys;
+  return tr;
+}
+
+const detailPanel = (hint) => el('section', { class: 'sticky' }, el('h2', {}, 'Detail'), el('div', { class: 'panel', id: 'detail' }, el('p', { class: 'desc' }, hint)));
 const failed = (err) => el('p', { class: 'invalid' }, `Could not load: ${err.message}`);
 
 // Views. Each returns the nodes for <main> and an optional handler for live events.
 const views = {
   async overview() {
-    const sessionsBox = el('div', { class: 'panel' }, el('span', { class: 'muted' }, 'Loading…'));
-    const tbody = el('tbody', {}, el('tr', {}, el('td', { colspan: 5, class: 'muted' }, 'Loading…')));
-    const events = [];
-    const render = () => tbody.replaceChildren(...(events.length ? events.map((e) => eventRow(e, true)) : [el('tr', {}, el('td', { colspan: 5, class: 'muted' }, 'Waiting for the first event. Connect an agent to /mcp.'))]));
+    const list = eventList({ withSession: true, empty: `Waiting for the first event. Connect an agent to ${location.origin}/mcp.` });
+    const stats = el('div', { class: 'stats' });
+    const sessionsBox = el('div', {}, el('p', { class: 'desc' }, 'Loading…'));
+    const sessionsHeading = el('h2', {}, 'Sessions');
+    let sessions = [];
+    let showAll = false;
+    const stat = (label, value, note, { href, onclick, bad } = {}) =>
+      el(href ? 'a' : onclick ? 'button' : 'div', { class: `stat ${bad ? 'bad' : ''}`, href, onclick, type: onclick ? 'button' : null }, el('b', {}, String(value)), el('span', {}, label), note && el('small', {}, note));
+    const renderStats = () => {
+      const passed = sessions.reduce((n, s) => n + s.passed, 0);
+      const failedRuns = sessions.reduce((n, s) => n + s.failed, 0);
+      const failedCalls = list.events.filter((ev) => ev.ok === 0).length;
+      stats.replaceChildren(
+        stat('Sessions', sessions.length, null),
+        stat('Runs passed', passed, null, { href: '#/runs/passed' }),
+        stat('Runs failed', failedRuns, null, { href: '#/runs/failed', bad: failedRuns > 0 }),
+        stat('Failed calls', failedCalls, `in the last ${plural(list.events.length, 'event')}`, { onclick: list.showFailures, bad: failedCalls > 0 }));
+    };
+    const renderSessions = () => {
+      sessionsHeading.textContent = sessions.length ? `Sessions (${sessions.length})` : 'Sessions';
+      if (!sessions.length) return sessionsBox.replaceChildren(el('p', { class: 'desc' }, `No sessions yet. Connect an agent to ${location.origin}/mcp, or run saved flows with npx stagebank run.`));
+      const shown = showAll ? sessions : sessions.slice(0, 6);
+      const more = sessions.length > 6 && el('button', { type: 'button', class: 'small', onclick: () => { showAll = !showAll; renderSessions(); } }, showAll ? 'Show fewer' : `Show all ${sessions.length}`);
+      sessionsBox.replaceChildren(el('div', { class: 'sessions' }, ...shown.map((s) => el('a', { class: 'session', href: `#/session/${s.id}` },
+        el('b', {}, s.name ?? s.client ?? 'Unknown client'),
+        el('small', {}, `${s.name && s.client ? s.client + ' · ' : ''}${when(s.started_at)} · ${plural(s.events, 'event')}`),
+        (s.passed > 0 || s.failed > 0) && el('span', { class: 'counts' }, s.passed > 0 && badgeText('passed', `${s.passed} passed`), s.failed > 0 && badgeText('failed', `${s.failed} failed`))))), ...(more ? [more] : []));
+    };
     const loadSessions = async () => {
-      try {
-        const list = await getJson('/api/sessions');
-        sessionsBox.replaceChildren(...(list.length ? list.map((s) => el('a', { class: 'session', href: `#/session/${s.id}` },
-          el('b', {}, s.name ?? s.client ?? 'Unknown client'),
-          el('small', {}, `${s.name ? s.client + ' · ' : ''}${new Date(s.started_at).toLocaleString()} · ${s.events} events`))) : [el('span', { class: 'muted' }, 'No sessions yet. Connect an agent to /mcp.')]));
-      } catch (err) { sessionsBox.replaceChildren(failed(err)); }
+      try { sessions = await getJson('/api/sessions'); renderSessions(); renderStats(); }
+      catch (err) { sessionsBox.replaceChildren(failed(err)); }
     };
     const reloadSessions = debounce(loadSessions);
-    try { events.push(...(await getJson('/api/events'))); render(); } catch (err) { tbody.replaceChildren(el('tr', {}, el('td', { colspan: 5 }, failed(err)))); }
-    loadSessions();
+    try { list.set(await getJson('/api/events')); } catch (err) { list.fail(err); }
+    await loadSessions();
     return {
+      cls: 'two',
       nodes: [
-        el('section', {}, el('h2', {}, 'Sessions'), sessionsBox),
-        el('section', {}, el('h2', {}, 'Live events'), el('div', { class: 'scroll' }, el('table', {},
-          el('thead', {}, el('tr', {}, ...['Time', 'Kind', 'Name', 'Session', 'Summary'].map((h) => el('th', {}, h)))), tbody))),
+        el('div', { class: 'stack' },
+          stats,
+          el('section', {}, sessionsHeading, sessionsBox),
+          el('section', {}, el('h2', {}, 'Live events'), list.node)),
         detailPanel('Pick an event to see its input and output.'),
       ],
-      onEvent(ev) { events.unshift(ev); events.length = Math.min(events.length, 500); render(); reloadSessions(); },
+      onEvent(ev) { list.set([ev, ...list.events].slice(0, 500)); renderStats(); reloadSessions(); },
     };
   },
 
@@ -172,31 +418,14 @@ const views = {
     try { data = await getJson(`/api/sessions/${encodeURIComponent(id)}`); }
     catch (err) { return { nodes: [el('section', {}, el('h2', {}, 'Session'), failed(err), el('a', { href: '#/' }, 'Back to overview'))] }; }
     const { session, runs, entities } = data;
-    const events = data.events.reverse(); // oldest first reads like a timeline
-    const runName = (rid) => { const r = runs.find((x) => x.id === rid); return r ? `Run ${r.id}: ${r.flow}${r.scenario ? ' / ' + r.scenario : ''}` : 'Outside a run'; };
-    const tbody = el('tbody');
-    const render = () => {
-      const rows = [];
-      let current;
-      for (const ev of events) {
-        if (ev.run_id !== current) { current = ev.run_id; rows.push(el('tr', { class: 'group' }, el('td', { colspan: 4 }, runName(current)))); }
-        rows.push(eventRow(ev, false));
-      }
-      tbody.replaceChildren(...(rows.length ? rows : [el('tr', {}, el('td', { colspan: 4, class: 'muted' }, 'No events yet.'))]));
-    };
-    render();
+    const runName = (rid) => { const r = runs.find((x) => x.id === rid); return r ? el('a', { href: `#/run/${r.id}` }, `Run ${r.id}: ${runTitle(r)}`) : 'Outside a run'; };
+    const list = eventList({ heading: runName, empty: 'No events yet.' });
+    list.set(data.events.reverse()); // oldest first reads like a timeline
     const runsBox = el('div', { class: 'panel' }, ...(runs.length ? runs.map((r) => el('div', { class: 'run' },
-      el('span', { class: `kind ${r.status}` }, r.status), el('b', {}, `${r.flow}${r.scenario ? ' / ' + r.scenario : ''}`),
-      el('small', { class: 'muted' }, new Date(r.started_at).toLocaleTimeString()), r.summary && el('p', {}, r.summary))) : [el('span', { class: 'muted' }, 'No runs. The agent starts one with start_run.')]));
-    const dataBox = el('div', { class: 'panel scroll' });
-    const renderData = (list) => dataBox.replaceChildren(list.length
-      ? el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Kind'), el('th', {}, 'Label'), el('th', {}, 'Run'))),
-          el('tbody', {}, ...list.map((en) => {
-            const tr = el('tr', { class: 'ev', tabindex: 0 }, el('td', {}, el('span', { class: 'kind' }, en.kind)), el('td', {}, en.label), el('td', { class: 'muted' }, en.run_id ?? '–'));
-            tr.onclick = () => showDetail(parse(en.data));
-            return tr;
-          })))
-      : el('span', { class: 'muted' }, 'No generated data yet.'));
+      badge(r.status), el('a', { href: `#/run/${r.id}` }, el('b', {}, runTitle(r))),
+      el('small', { class: 'muted' }, `${when(r.started_at)} · took ${took(r.started_at, r.finished_at)}`), r.summary && el('p', {}, r.summary))) : [el('span', { class: 'muted' }, 'No runs. The agent starts one with start_run.')]));
+    const dataBox = el('div', { class: 'panel' });
+    const renderData = (items) => dataBox.replaceChildren(entityTable(items, 'No generated data yet.'));
     renderData(entities);
     const reloadData = debounce(async () => {
       try { renderData((await getJson(`/api/sessions/${encodeURIComponent(id)}`)).entities); } catch {}
@@ -208,30 +437,135 @@ const views = {
           el('section', {}, el('h2', {}, session.name ?? session.client ?? 'Session'),
             el('p', { class: 'desc' }, `${session.client ?? 'Unknown client'} · started ${new Date(session.started_at).toLocaleString()} · ${session.id}`)),
           el('section', {}, el('h2', {}, 'Runs'), runsBox),
-          el('section', {}, el('h2', {}, 'Timeline'), el('div', { class: 'scroll' }, el('table', {},
-            el('thead', {}, el('tr', {}, ...['Time', 'Kind', 'Name', 'Summary'].map((h) => el('th', {}, h)))), tbody)))),
-        el('div', { class: 'stack' }, el('section', {}, el('h2', {}, 'Generated data'), dataBox), detailPanel('Pick an event or a generated item to see it here.')),
+          el('section', {}, el('h2', {}, 'Timeline'), list.node),
+          el('section', {}, el('h2', {}, 'Generated data'), dataBox)),
+        detailPanel('Pick an event or a generated item to see it here.'),
       ],
       async onEvent(ev) {
         if (ev.session_id !== id) return;
         // A run change redraws the page so status badges stay right; other events append in place.
         if (ev.name === 'start_run' || ev.name === 'finish_run') return route();
-        events.push(ev);
-        render();
+        list.set([...list.events, ev]);
         reloadData();
       },
     };
   },
 
-  async playground() {
+  async runs(status) {
+    const filters = ['all', 'passed', 'failed', 'running'];
+    const current = filters.includes(status) ? status : 'all';
+    const tbody = el('tbody', {}, el('tr', {}, el('td', { colspan: 6, class: 'muted' }, 'Loading…')));
+    const search = el('input', { type: 'search', placeholder: 'Filter by flow, scenario or session', 'aria-label': 'Filter runs' });
+    const count = el('small', { class: 'muted', 'aria-live': 'polite' });
+    const message = (node) => tbody.replaceChildren(el('tr', {}, el('td', { colspan: 6, class: 'muted' }, node)));
+    let runs = [];
+    const render = () => {
+      const q = search.value.trim().toLowerCase();
+      const shown = runs.filter((r) => (current === 'all' || r.status === current) && (!q || `${runTitle(r)} ${r.session_name ?? ''} ${r.session_id ?? ''}`.toLowerCase().includes(q)));
+      count.textContent = plural(shown.length, 'run');
+      if (shown.length) tbody.replaceChildren(...shown.map(runRow));
+      else message(runs.length ? 'No runs match the filter.' : 'No runs yet. An agent starts one with start_run, or run saved flows with npx stagebank run.');
+    };
+    const load = async () => {
+      try { runs = await getJson('/api/runs'); render(); }
+      catch (err) { message(failed(err)); }
+    };
+    search.oninput = debounce(render, 150);
+    await load();
+    const reload = debounce(load);
+    const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Status' }, ...filters.map((f) =>
+      el('a', { class: 'chip', href: f === 'all' ? '#/runs' : `#/runs/${f}`, 'aria-current': f === current ? 'page' : null }, f[0].toUpperCase() + f.slice(1))));
+    return {
+      cls: 'one',
+      nodes: [el('section', {}, el('h2', {}, 'Runs'), el('div', { class: 'toolbar' }, chips, search, count),
+        el('div', { class: 'scroll' }, el('table', {}, thead('Result', 'Run', 'Session', 'Started', 'Took', 'Summary'), tbody)))],
+      onEvent(ev) { if (ev.name === 'start_run' || ev.name === 'finish_run') reload(); },
+    };
+  },
+
+  async run(id) {
+    let data;
+    try { data = await getJson(`/api/runs/${encodeURIComponent(id)}`); }
+    catch (err) { return { nodes: [el('section', {}, el('h2', {}, 'Run'), failed(err), el('a', { href: '#/runs' }, 'Back to runs'))] }; }
+    const { run, session, entities } = data;
+    const list = eventList({ empty: 'No steps yet.' });
+    list.set(data.events.reverse()); // oldest first, in the order the steps ran
+    return {
+      cls: 'two',
+      nodes: [
+        el('div', { class: 'stack' },
+          el('section', { class: 'intro' }, el('div', { class: 'title' }, el('h2', {}, runTitle(run)), badge(run.status)),
+            el('p', { class: 'desc' }, session ? el('a', { href: `#/session/${session.id}` }, session.name ?? session.client ?? 'Session') : 'No session',
+              ` · started ${when(run.started_at)} · took ${took(run.started_at, run.finished_at)}`),
+            run.summary && el('p', { class: run.status === 'failed' ? 'callout' : 'desc' }, run.summary)),
+          el('section', {}, el('h2', {}, 'Steps'), list.node),
+          el('section', {}, el('h2', {}, 'Generated data'), el('div', { class: 'panel' }, entityTable(entities, 'This run generated no data.', false)))),
+        detailPanel('Pick a step to see its request and response.'),
+      ],
+      onEvent(ev) {
+        if (ev.run_id !== run.id) return;
+        if (ev.name === 'finish_run') return route();
+        list.set([...list.events, ev]);
+      },
+    };
+  },
+
+  async data() {
+    let items = [];
+    let kind = null;
+    const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Kind' });
+    const search = el('input', { type: 'search', placeholder: 'Filter by label, session or run', 'aria-label': 'Filter generated data' });
+    const count = el('small', { class: 'muted', 'aria-live': 'polite' });
+    const tbody = el('tbody', {}, el('tr', {}, el('td', { colspan: 5, class: 'muted' }, 'Loading…')));
+    const message = (node) => tbody.replaceChildren(el('tr', {}, el('td', { colspan: 5, class: 'muted' }, node)));
+    const render = () => {
+      const kinds = [...new Set(items.map((en) => en.kind))].sort();
+      if (kind && !kinds.includes(kind)) kind = null;
+      chips.replaceChildren(...[null, ...kinds].map((k) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(k === kind), onclick: () => { kind = k; render(); chips.querySelector('[aria-pressed=true]').focus(); } }, k ?? 'All')));
+      const q = search.value.trim().toLowerCase();
+      const shown = items.filter((en) => (!kind || en.kind === kind) && (!q || `${en.label} ${en.session_id ?? ''} ${en.run_id ?? ''}`.toLowerCase().includes(q)));
+      count.textContent = plural(shown.length, 'item');
+      if (!shown.length) return message(items.length ? 'Nothing matches the filter.' : el('span', {}, 'No generated data yet. Generate a persona in the ', el('a', { href: '#/playground' }, 'Playground'), '.'));
+      tbody.replaceChildren(...shown.map((en) => {
+        const tr = el('tr', { class: 'ev', tabindex: 0 },
+          el('td', {}, el('span', { class: 'kind' }, en.kind)),
+          el('td', {}, en.label),
+          el('td', { class: 'nowrap mono' }, en.session_id ? el('a', { href: `#/session/${en.session_id}` }, shortId(en.session_id)) : el('span', { class: 'muted' }, 'dashboard')),
+          el('td', { class: 'muted' }, en.run_id ? el('a', { href: `#/run/${en.run_id}` }, String(en.run_id)) : '–'),
+          el('td', { class: 'nowrap mono muted' }, when(en.ts)));
+        tr.onclick = (e) => { if (!e.target.closest('a')) select(tr, () => showDetail(...entityDetail(en))); };
+        tr.onkeydown = rowKeys;
+        return tr;
+      }));
+    };
+    const load = async () => {
+      try { items = await getJson('/api/entities'); render(); }
+      catch (err) { message(failed(err)); }
+    };
+    search.oninput = debounce(render, 150);
+    await load();
+    const reload = debounce(load);
+    return {
+      cls: 'two',
+      nodes: [
+        el('section', {}, el('h2', {}, 'Generated data'), el('div', { class: 'toolbar' }, chips, search, count),
+          el('div', { class: 'scroll' }, el('table', {}, thead('Kind', 'Label', 'Session', 'Run', 'Created'), tbody))),
+        detailPanel('Pick an item to see its data and the rules it follows.'),
+      ],
+      onEvent(ev) { if (ev.ok && ev.kind !== 'session') reload(); },
+    };
+  },
+
+  async playground(picked) {
     let tools;
     try { tools = await getJson('/api/tools'); } catch (err) { return { nodes: [failed(err)] }; }
     // Run tools (record_step, start_run, ...) need an MCP session; the playground offers the rest.
     tools = tools.filter((t) => !['name_session', 'start_run', 'record_step', 'finish_run'].includes(t.name));
-    const select = el('select', { id: 'tool' }, ...tools.map((t) => el('option', { value: t.name }, t.title ?? t.name)));
-    const fields = el('div', { class: 'stack', style: 'gap:8px' });
+    const select = el('select', { id: 'tool' }, ...tools.map((t) => el('option', { value: t.name, selected: t.name === picked || null }, t.title ?? t.name)));
+    const fields = el('div', { class: 'fields' });
     const desc = el('p', { class: 'desc' });
     const button = el('button', { type: 'submit' }, 'Run');
+    const actions = el('div', { class: 'actions' }, button, el('button', { type: 'reset', class: 'secondary' }, 'Clear'), el('small', { class: 'muted' }, 'Ctrl+Enter runs the tool'));
     const tool = () => tools.find((t) => t.name === select.value);
     const renderFields = () => {
       const t = tool();
@@ -248,9 +582,11 @@ const views = {
         return el('label', { for: id }, label, el('input', { id, name }), help);
       }));
     };
-    select.onchange = renderFields;
+    // The tool name goes in the address, so a reload or a shared link opens the same tool.
+    select.onchange = () => { history.replaceState(null, '', `#/playground/${select.value}`); renderFields(); };
     renderFields();
-    const form = el('form', {}, el('label', { for: 'tool' }, 'Tool', select), desc, fields, button);
+    const form = el('form', {}, el('label', { for: 'tool' }, 'Tool', select), desc, fields, actions);
+    form.onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); } };
     form.onsubmit = async (e) => {
       e.preventDefault();
       const body = {};
@@ -260,12 +596,21 @@ const views = {
           if (input.value === '') continue;
           body[input.name] = input.dataset.type === 'number' ? Number(input.value) : input.dataset.type === 'json' ? JSON.parse(input.value) : input.value;
         }
-      } catch { return showDetail({ error: 'A JSON field is not valid JSON.' }); }
+      } catch { return showDetail(el('p', { class: 'callout' }, 'A JSON field is not valid JSON.')); }
       button.disabled = true; button.textContent = 'Running…';
+      const t = tool();
+      const started = performance.now();
       try {
-        const res = await fetch(`/api/tools/${select.value}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-        showDetail(await res.json());
-      } catch (err) { showDetail({ error: err.message }); }
+        const res = await fetch(`/api/tools/${t.name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const result = await res.json();
+        // A check tool answers 200 with ok: false when the check fails; that is a failed result, not an error.
+        const failedCall = !res.ok || result?.ok === false;
+        const reason = res.ok ? result?.reason : typeof result.error === 'string' ? result.error
+          : Array.isArray(result.error) ? result.error.map((i) => `${i.path?.join('.') || 'arguments'}: ${i.message}`).join('\n') : 'The arguments are not valid.';
+        showDetail(el('div', { class: 'head' }, el('b', {}, t.title ?? t.name), badgeText(failedCall ? 'failed' : 'passed', failedCall ? 'failed' : 'ok'), el('small', { class: 'muted' }, `${Math.round(performance.now() - started)} ms`)),
+          failedCall && reason && el('p', { class: 'callout' }, reason), explorer(result),
+          block(res.ok ? 'Result' : 'Error', withoutSources(result)), sourcesList(result?.sources));
+      } catch (err) { showDetail(el('p', { class: 'callout' }, err.message)); }
       finally { button.disabled = false; button.textContent = 'Run'; }
     };
     return { cls: 'two', nodes: [el('section', {}, el('h2', {}, 'Playground'), el('div', { class: 'panel' }, form)), detailPanel('Pick a tool, fill in the fields and run it. Results are recorded like any other call.')] };
@@ -276,10 +621,11 @@ let active;
 let routeId = 0;
 async function route() {
   const mine = ++routeId;
-  const [, name = '', arg] = location.hash.match(/^#\/([\w-]*)\/?(.*)$/) ?? [];
-  const key = name === 'session' && arg ? 'session' : name === 'playground' ? 'playground' : 'overview';
-  document.querySelectorAll('nav a').forEach((a) => a.dataset.route === key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  const view = await views[key](decodeURIComponent(arg ?? ''));
+  const [, name = '', arg = ''] = location.hash.match(/^#\/([\w-]*)\/?(.*)$/) ?? [];
+  const key = ['session', 'run'].includes(name) && arg ? name : ['runs', 'data', 'playground'].includes(name) ? name : 'overview';
+  const nav = key === 'run' ? 'runs' : key;
+  document.querySelectorAll('nav a').forEach((a) => a.dataset.route === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const view = await views[key](decodeURIComponent(arg));
   if (mine !== routeId) return; // the hash changed while this view loaded
   active = view;
   $('view').className = view.cls ?? '';
@@ -289,8 +635,8 @@ addEventListener('hashchange', route);
 await route();
 
 const stream = new EventSource('/events');
-stream.onopen = () => { $('status').textContent = 'Live'; $('status').style.color = 'var(--accent)'; };
-stream.onerror = () => { $('status').textContent = 'Disconnected, retrying…'; $('status').style.color = 'var(--bad)'; };
+stream.onopen = () => { $('status').textContent = 'Live'; $('status').className = 'live'; };
+stream.onerror = () => { $('status').textContent = 'Disconnected, retrying…'; $('status').className = 'down'; };
 stream.onmessage = (m) => active?.onEvent?.(JSON.parse(m.data));
 </script>
 </body>

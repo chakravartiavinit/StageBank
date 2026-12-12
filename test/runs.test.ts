@@ -77,6 +77,22 @@ test('a run files its steps, executes HTTP calls and masks secret headers', asyn
   for (const secret of ['sk_test_secret', 'sk_url_secret', 'cookie_secret']) assert.ok(!stored.includes(secret), `${secret} never reaches the database`);
   assert.ok(stored.includes('req_1') && stored.includes('idem_1') && stored.includes('page=2'), 'harmless headers and parameters are kept');
   assert.equal(detail.entities[0].run_id, run.run_id);
+
+  // The dashboard lists runs and generated data across sessions, and opens one run on its own.
+  const sessions: any = await (await fetch(`${app.url}/api/sessions`)).json();
+  assert.deepEqual([sessions[0].passed, sessions[0].failed], [0, 1]);
+  const runs: any = await (await fetch(`${app.url}/api/runs`)).json();
+  assert.equal(runs[0].id, run.run_id);
+  assert.equal(runs[0].session_name, 'INR pay-in');
+  const one: any = await (await fetch(`${app.url}/api/runs/${run.run_id}`)).json();
+  assert.equal(one.run.status, 'failed');
+  assert.equal(one.session.id, sessionId);
+  assert.deepEqual(one.events.map((e: { name: string }) => e.name).sort(), inRun.sort());
+  assert.equal(one.entities[0].kind, 'persona');
+  assert.equal((await fetch(`${app.url}/api/runs/999`)).status, 404);
+  const entities: any = await (await fetch(`${app.url}/api/entities?limit=1`)).json();
+  assert.equal(entities.length, 1);
+  assert.equal(entities[0].run_id, run.run_id);
 });
 
 test('requests from other web origins are refused', async (t) => {
