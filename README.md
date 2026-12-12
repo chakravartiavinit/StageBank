@@ -62,6 +62,9 @@ Then connect your agent and open the dashboard at http://localhost:4810.
 | | `fund` | Sends testnet USDC from your funding wallet, or `from` a wallet that `wallet_create` made. Returns `status: confirmed`, or `pending` with the tx hash when it is not mined in time: wait on the hash, do not send again. |
 | | `faucet` | Gets testnet tokens, or gives the faucet links and steps. |
 | | `wait_for_deposit` | Waits until a USDC deposit arrives. Pass `since_balance` to count a deposit that landed before the call. |
+| Checks | `race` | Sends 2 to 20 identical copies of one request at the same moment and counts the successes. Catches double spends and duplicate payouts. `expect` is `one_success` or `all_same`. |
+| | `assert` | Checks the final state: `value` or a `request` to send, plus checks (`eq`, `gt`, `contains`, `matches`, `length` and more) on dot and bracket paths. Decimal strings and numbers compare exactly. |
+| | `ledger_check` | Checks ledger entries with exact math: balanced per currency, no negative accounts, reported balances match, no entry id twice. |
 | Record | `name_session`, `start_run`, `record_step`, `finish_run` | Group the test into runs. `record_step` calls your API and stores the request and response, with secret headers masked. |
 
 Every generated value has `test: true`, `expect: "valid"` or `"invalid"`, the `reason` when invalid, and `sources`: the rules it follows, each with a link and the date it was checked. The same `seed` gives the same value.

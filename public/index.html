@@ -99,6 +99,8 @@ function summary(ev) {
   if (ev.name === 'name_session') return out.name;
   if (ev.name === 'start_run') return `${out.flow}${out.scenario ? ' / ' + out.scenario : ''}`;
   if (ev.name === 'finish_run') return `${out.status}${out.summary ? ': ' + out.summary : ''}`;
+  if (ev.name === 'race' || ev.name === 'assert') return `${out.step}: ${out.ok ? 'ok' : out.reason}`;
+  if (ev.name === 'ledger_check') return out.ok ? 'ledger ok' : `${out.violations?.length} violation${out.violations?.length === 1 ? '' : 's'}: ${out.violations?.[0]?.detail ?? ''}`;
   if (out.expect === 'invalid') return `invalid: ${out.invalid_case}`;
   if (out.address && out.network) return `${out.network} ${out.address}`;
   if (out.tx_hash) return `${out.network ?? ''} tx ${out.tx_hash}`;
