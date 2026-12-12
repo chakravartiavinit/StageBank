@@ -18,8 +18,8 @@ export function parseDec(v: unknown): Dec | undefined {
     }
   } else if (typeof v === 'string' && DECIMAL.test(v)) str = v;
   else return undefined;
-  const [int, frac = ''] = str.replace('-', '').split('.');
-  return { n: BigInt((str.startsWith('-') ? '-' : '') + int + frac), s: frac.length };
+  const dot = str.indexOf('.');
+  return { n: BigInt(str.replace('.', '')), s: dot < 0 ? 0 : str.length - dot - 1 };
 }
 
 const scaled = (a: Dec, b: Dec) => {
