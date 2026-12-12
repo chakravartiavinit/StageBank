@@ -32,6 +32,8 @@ docker run -d --name stagebank -p 127.0.0.1:4810:4810 -v stagebank-data:/data \
   --add-host=host.docker.internal:host-gateway ghcr.io/chakravartiavinit/stagebank
 ```
 
+Or with Docker Compose, next to your app: see [`examples/compose`](examples/compose/docker-compose.yml). It runs Stagebank beside the demo app, and a `flows` service runs the saved flows once.
+
 Then connect your agent and open the dashboard at http://localhost:4810.
 
 | Client | How to connect |

@@ -1,0 +1,48 @@
+# Stagebank next to the app under test (here the Acme demo app), from the repo root:
+#   docker compose -f examples/compose/docker-compose.yml up -d              # dashboard on http://localhost:4810
+#   docker compose -f examples/compose/docker-compose.yml run --rm flows     # run the saved flows once
+# Arguments after "flows" replace its whole command, so repeat it, for example:
+#   ... run --rm flows node src/cli.ts run /flows --var base_url=http://demo:4900 --scenario happy
+# In your own project, replace the demo service with your app and point --var base_url at its service name.
+# An agent connected to this Stagebank must call the app by its service name too (http://demo:4900):
+# localhost inside the container is the container itself.
+services:
+  demo:
+    image: node:24-slim
+    working_dir: /app
+    command: ["node", "examples/demo-neobank/server.ts"]
+    environment:
+      HOST: 0.0.0.0
+      PORT: "4900"
+    volumes:
+      - ../..:/app:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4900/openapi.yaml').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      retries: 15
+
+  stagebank:
+    build: ../..
+    ports:
+      - "127.0.0.1:4810:4810"
+    volumes:
+      - stagebank-data:/data
+    depends_on:
+      demo:
+        condition: service_healthy
+
+  # Runs the saved flows and exits: 0 when every scenario passes, 1 when one fails.
+  # It shares the data folder, so its runs show up on the dashboard.
+  flows:
+    build: ../..
+    profiles: [ci]
+    command: ["node", "src/cli.ts", "run", "/flows", "--var", "base_url=http://demo:4900"]
+    volumes:
+      - ../demo-neobank/.stagebank/flows:/flows:ro
+      - stagebank-data:/data
+    depends_on:
+      demo:
+        condition: service_healthy
+
+volumes:
+  stagebank-data:
