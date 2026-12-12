@@ -13,7 +13,9 @@ export const parseArgs = (tool: Tool, args: unknown) => z.object(tool.input).str
  * `record` stores an event; the server also pushes it to open dashboards.
  */
 export function createInvoker({ db, dataDir, record }: { db: Db; dataDir: string; record: (event: EventInput) => EventRow }) {
-  return async function invoke(tool: Tool, args: Record<string, unknown>, sessionId: string | undefined, kind: 'tool' | 'api') {
+  /** `secrets`: values to replace with *** in the stored copy, such as env values a saved flow put into the arguments. */
+  return async function invoke(tool: Tool, args: Record<string, unknown>, sessionId: string | undefined, kind: 'tool' | 'api', secrets: string[] = []) {
+    const scrub = (v: unknown) => (secrets.length ? maskValues(v, secrets) : v);
     const runId = db.openRun(sessionId)?.id;
     const entities: [string, string, unknown][] = [];
     const ctx: ToolContext = {
@@ -24,20 +26,28 @@ export function createInvoker({ db, dataDir, record }: { db: Db; dataDir: string
       entity: (k, label, data) => entities.push([k, label, data]),
       record: (e) => record({ ...e, sessionId, runId }),
     };
-    const input = tool.redact ? tool.redact(args) : args;
+    const input = scrub(tool.redact ? tool.redact(args) : args);
     try {
       const output = await tool.run(args, ctx);
       // start_run opens a run and finish_run closes one; both calls belong to that run.
       // A tool reports a failed step or check with `ok: false` in its output.
       const ok = (output as { ok?: unknown } | null)?.ok !== false;
-      const row = record({ sessionId, runId: db.openRun(sessionId)?.id ?? runId, kind, name: tool.name, input, output: tool.redactOutput ? tool.redactOutput(output) : output, ok });
+      const row = record({ sessionId, runId: db.openRun(sessionId)?.id ?? runId, kind, name: tool.name, input, output: scrub(tool.redactOutput ? tool.redactOutput(output) : output), ok });
       for (const [k, label, data] of entities) db.addEntity(row, k, label, data);
       return output;
     } catch (err) {
-      record({ sessionId, runId, kind, name: tool.name, input, output: { error: (err as Error).message }, ok: false });
+      record({ sessionId, runId, kind, name: tool.name, input, output: scrub({ error: (err as Error).message }), ok: false });
       throw err;
     }
   };
 }
 
 export type Invoke = ReturnType<typeof createInvoker>;
+
+/** Copy of a JSON value with every occurrence of the given strings replaced by ***. */
+function maskValues(value: unknown, secrets: string[]): unknown {
+  if (value === undefined) return value;
+  let text = JSON.stringify(value);
+  for (const s of [...secrets].sort((a, b) => b.length - a.length)) text = text.split(JSON.stringify(s).slice(1, -1)).join('***');
+  return JSON.parse(text);
+}
