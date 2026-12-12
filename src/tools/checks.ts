@@ -129,8 +129,8 @@ export default [
           }
         }
       }
-      const sent = req && hostUrl(req.url);
-      const res = req && sent && (await sendRequest(req, sent.url));
+      const sent = req && { req, ...hostUrl(req.url) };
+      const res = sent && (await sendRequest(sent.req, sent.url));
       const subject = res ? { status: res.status, headers: res.headers, body: res.body } : value;
       const results = checks.map((c) => {
         const found = lookup(subject, c.path);
@@ -143,7 +143,7 @@ export default [
         ok: !failed.length,
         ...(failed.length ? { reason: `${failed.length} of ${results.length} checks failed. ${failed.slice(0, 3).map(why).join('; ')}` } : {}),
         results: results.map(({ found, ...r }) => r),
-        ...(req && sent ? { ...(sent.note ? { note: sent.note } : {}), request: { method: req.method, url: sent.url, headers: req.headers ?? {}, body: req.body } } : {}),
+        ...(sent ? { ...(sent.note ? { note: sent.note } : {}), request: { method: sent.req.method, url: sent.url, headers: sent.req.headers ?? {}, body: sent.req.body } } : {}),
       };
     },
     redact: maskIfRequest,
