@@ -1,0 +1,96 @@
+# INR pay-in on the Acme demo app. Each scenario says what a correct app does,
+# so a failing scenario is a bug. Run it with the demo app on port 4900:
+#   npx stagebank run examples/demo-neobank/.stagebank/flows
+# happy passes on Acme. The other three fail: they find planted bugs 1, 2 and 3.
+flow: acme-payin
+description: Onboard an Indian customer, pass KYC, add a UPI pay-in account and create a pay-in.
+seed: 1
+vars:
+  base_url: http://localhost:4900
+  destination: { network: solana-devnet, address: 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM }
+steps:
+  - id: customer
+    tool: persona
+    args: { country: IN }
+  - id: create_customer
+    tool: record_step
+    args:
+      name: create customer
+      request:
+        method: POST
+        url: ${vars.base_url}/customers
+        body:
+          full_name: ${customer.name.full}
+          email: ${customer.email}
+          phone: ${customer.phone}
+          date_of_birth: ${customer.dob}
+          address: ${customer.address}
+      expect_status: 201
+  - id: kyc
+    tool: record_step
+    args:
+      name: submit KYC
+      request:
+        method: POST
+        url: ${vars.base_url}/customers/${create_customer.response.body.id}/kyc
+        body: { pan: '${customer.ids.pan}' }
+      expect_status: 202
+  - id: payer
+    tool: bank
+    args: { country: IN, rail: upi }
+  - id: payin_account
+    tool: record_step
+    args:
+      name: add UPI pay-in account
+      request:
+        method: POST
+        url: ${vars.base_url}/payin-accounts
+        body: { customer_id: '${create_customer.response.body.id}', rail: upi, payer_vpa: '${payer.details.vpa}' }
+      expect_status: 201
+  - id: payin
+    tool: record_step
+    args:
+      name: create pay-in
+      request:
+        method: POST
+        url: ${vars.base_url}/payins
+        body:
+          customer_id: ${create_customer.response.body.id}
+          payin_account_id: ${payin_account.response.body.id}
+          amount: '5000'
+          destination: ${vars.destination}
+      expect_status: 201
+  - id: unsigned_webhook
+    tool: record_step
+    args:
+      name: unsigned payin.completed webhook
+      request:
+        method: POST
+        url: ${vars.base_url}/webhooks/partner
+        body: { id: evt_unsigned, type: payin.completed, data: { payin_id: '${payin.response.body.id}', amount: '5000' } }
+      expect_status: 401
+scenarios:
+  happy:
+    description: A valid customer gets a pay-in that waits for payment.
+    steps: { unsigned_webhook: { skip: true } }
+  minor_rejected:
+    description: Bug 1. A 17-year-old must not be onboarded.
+    steps:
+      customer: { args: { invalid: dob_under_18 } }
+      create_customer: { args: { expect_status: 422 } }
+      kyc: { skip: true }
+      payer: { skip: true }
+      payin_account: { skip: true }
+      payin: { skip: true }
+      unsigned_webhook: { skip: true }
+  bad_pan_rejected:
+    description: Bug 2. KYC must refuse a PAN with a bad format.
+    steps:
+      customer: { args: { invalid: pan_bad_format } }
+      kyc: { args: { expect_status: 422 } }
+      payer: { skip: true }
+      payin_account: { skip: true }
+      payin: { skip: true }
+      unsigned_webhook: { skip: true }
+  unsigned_webhook_rejected:
+    description: Bug 3. A webhook with no signature must be refused.

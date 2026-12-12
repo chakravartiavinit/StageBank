@@ -22,6 +22,16 @@ If Stagebank runs in Docker, start the container with `--add-host=host.docker.in
 
 Then open http://localhost:4810 and watch the runs appear.
 
+## Run the saved flow
+
+[`.stagebank/flows/acme-payin.yaml`](.stagebank/flows/acme-payin.yaml) is a flow file like the ones `save_flow` writes. Run it without an agent:
+
+```bash
+npx stagebank run examples/demo-neobank/.stagebank/flows
+```
+
+The happy scenario passes. The other three fail, because each one finds a planted bug. In CI the command exits with 1, which fails the job.
+
 ## The bugs (spoilers)
 
 <details>

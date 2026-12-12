@@ -1,7 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { startDemo, sign } from '../examples/demo-neobank/server.ts';
+import { openDb } from '../src/db.ts';
+import { loadFlow } from '../src/flowfile.ts';
+import { createInvoker, toolsByName } from '../src/invoke.ts';
+import { runFlow } from '../src/runner.ts';
 import { proposeOrder } from '../src/flow.ts';
 import { kycIds } from '../src/kyc.ts';
 import { loadSpec } from '../src/spec.ts';
@@ -41,4 +48,26 @@ test('the demo spec puts customers before KYC and pay-ins', async () => {
   const order = proposeOrder(spec).map((s) => s.operation);
   assert.ok(order.indexOf('POST /customers') < order.indexOf('POST /customers/{customer_id}/kyc'));
   assert.ok(order.indexOf('POST /payin-accounts') < order.indexOf('POST /payins'));
+});
+
+test('the saved Acme flow passes its happy path and finds bugs 1, 2 and 3', async (t) => {
+  const app = await startDemo(0);
+  const dir = mkdtempSync(join(tmpdir(), 'stagebank-demo-flow-'));
+  const db = openDb(dir);
+  t.after(async () => {
+    await app.close();
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const flow = loadFlow(fileURLToPath(new URL('../examples/demo-neobank/.stagebank/flows/acme-payin.yaml', import.meta.url)), toolsByName);
+  const results = await runFlow(flow, { db, invoke: createInvoker({ db, dataDir: dir, record: db.record }), vars: { base_url: app.url } });
+  assert.deepEqual(
+    results.map((r) => [r.scenario, r.ok, r.failure?.step, r.failure?.reason]),
+    [
+      ['happy', true, undefined, undefined],
+      ['minor_rejected', false, 'create_customer', 'Expected status 422, got 201'],
+      ['bad_pan_rejected', false, 'kyc', 'Expected status 422, got 202'],
+      ['unsigned_webhook_rejected', false, 'unsigned_webhook', 'Expected status 401, got 200'],
+    ],
+  );
 });
