@@ -3,18 +3,8 @@ import { z } from 'zod';
 import { defineTool, ToolError } from './tool.ts';
 import { hostUrl } from '../net.ts';
 import { addDec, cmpDec, fmtDec, parseDec, type Dec } from '../decimal.ts';
+import { lookup } from '../path.ts';
 import { maskStep, requestSchema, sendRequest } from '../http.ts';
-
-// Dot and bracket path ("body.items[0].id") into a value. An empty path is the value itself.
-function lookup(subject: unknown, path: string): { found: boolean; value?: unknown } {
-  let cur = subject;
-  for (const [, key, index] of path.matchAll(/([^.[\]]+)|\[(\d+)\]/g)) {
-    const k = key ?? index;
-    if (cur === null || typeof cur !== 'object' || !Object.hasOwn(cur, k)) return { found: false };
-    cur = (cur as Record<string, unknown>)[k];
-  }
-  return { found: true, value: cur };
-}
 
 // Equal as exact decimals when both sides are numbers ("10.10" eq 10.1), otherwise deeply equal. A string with a leading zero ("02134") stays text.
 function same(a: unknown, b: unknown): boolean {

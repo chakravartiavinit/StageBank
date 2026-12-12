@@ -281,3 +281,9 @@ test('ledger_check rejects an amount that is not a decimal number', async (t) =>
   const { call } = await setup(t);
   assert.match((await call('ledger_check', { entries: [{ account: 'a', amount: '1e3' }] })).data, /entries\[0\]\.amount is not a decimal number/);
 });
+
+test('assert paths do not reach inherited properties', async (t) => {
+  const { call } = await setup(t);
+  assert.ok(await passes(call, { a: {} }, 'a.constructor', 'missing'));
+  assert.ok(await passes(call, { a: {} }, '__proto__', 'missing'));
+});
