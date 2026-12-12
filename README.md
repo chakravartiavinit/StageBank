@@ -104,6 +104,7 @@ Run the flows without an agent:
 npx stagebank run                       # every file in .stagebank/flows
 npx stagebank run --scenario happy      # one scenario
 npx stagebank run --seed 7 --json       # other data, machine-readable report
+npx stagebank run --var base_url=http://app:3000   # point the flow at another host
 ```
 
 It exits with 1 when a scenario fails and 2 when a flow file is invalid. Each scenario is also a run on the dashboard when you use the same data folder.

@@ -13,9 +13,10 @@ Usage:
   stagebank up      Start the server: dashboard, REST API and MCP over HTTP at /mcp
   stagebank mcp     Serve MCP over stdio, for clients without HTTP support.
                     Uses the running server, or starts one in the same process.
-  stagebank run [paths...] [--scenario name]... [--seed n] [--json]
+  stagebank run [paths...] [--scenario name]... [--var key=value]... [--seed n] [--json]
                     Run saved flows without an agent, for CI. Paths are flow
-                    files or folders (default .stagebank/flows). Exits 1 when
+                    files or folders (default .stagebank/flows). --var replaces
+                    a flow var, such as base_url=http://app:3000. Exits 1 when
                     a scenario fails, 2 when a flow file is invalid.
 
 Environment:
@@ -55,7 +56,7 @@ Connect Claude Code:
 async function runCommand(argv: string[]): Promise<number> {
   let opts;
   try {
-    opts = parseArgs({ args: argv, allowPositionals: true, options: { scenario: { type: 'string', multiple: true }, seed: { type: 'string' }, json: { type: 'boolean' } } });
+    opts = parseArgs({ args: argv, allowPositionals: true, options: { scenario: { type: 'string', multiple: true }, var: { type: 'string', multiple: true }, seed: { type: 'string' }, json: { type: 'boolean' } } });
   } catch (err) {
     console.error(`${(err as Error).message}\n\n${USAGE}`);
     return 2;
@@ -65,6 +66,15 @@ async function runCommand(argv: string[]): Promise<number> {
   if (seed !== undefined && !(Number.isInteger(seed) && seed >= 0)) {
     console.error(`--seed must be a whole number, got ${values.seed}`);
     return 2;
+  }
+  const vars: Record<string, string> = {};
+  for (const kv of values.var ?? []) {
+    const eq = kv.indexOf('=');
+    if (eq < 1) {
+      console.error(`--var needs key=value, got ${kv}`);
+      return 2;
+    }
+    vars[kv.slice(0, eq)] = kv.slice(eq + 1);
   }
   let flows;
   try {
@@ -88,7 +98,7 @@ async function runCommand(argv: string[]): Promise<number> {
       // With --scenario, a flow that has none of the named scenarios is skipped instead of failing.
       const wanted = scenarios?.filter((s) => s in flow.scenarios);
       if (scenarios && !wanted?.length) continue;
-      const done = await runFlow(flow, { db, invoke, scenarios: wanted, seed });
+      const done = await runFlow(flow, { db, invoke, scenarios: wanted, seed, vars });
       results.push(...done);
       if (!values.json) printFlow(flow.flow, done);
     }

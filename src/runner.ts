@@ -29,6 +29,8 @@ export interface RunOptions {
   scenarios?: string[];
   /** Replaces the seed in the file. */
   seed?: number;
+  /** Replace flow and scenario vars, such as base_url for another host. */
+  vars?: Record<string, unknown>;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -54,7 +56,7 @@ export async function runFlow(flow: FlowFile, opts: RunOptions): Promise<Scenari
   for (const name of names) {
     const sc = flow.scenarios[name];
     const run = db.startRun(sessionId, flow.flow, name);
-    const scope: Scope = { vars: (deepMerge(flow.vars, sc.vars) ?? {}) as Record<string, unknown>, env, seed, steps: {} };
+    const scope: Scope = { vars: deepMerge(deepMerge(flow.vars, sc.vars), opts.vars) as Record<string, unknown>, env, seed, steps: {} };
     const steps: StepResult[] = [];
     let failure: ScenarioResult['failure'];
 

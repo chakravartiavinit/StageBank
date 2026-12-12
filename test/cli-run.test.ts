@@ -56,6 +56,11 @@ scenarios:
   assert.equal(report.failed, 1);
   assert.equal(report.results[0].failure.step, 'ping');
 
+  const viaVar = join(dir, 'var.yaml');
+  writeFileSync(viaVar, `flow: via-var\nvars: { base_url: http://127.0.0.1:1 }\nsteps:\n  - { id: ping, tool: record_step, args: { name: ping, request: { url: '\${vars.base_url}/ok' }, expect_status: 200 } }\n`);
+  assert.equal((await stagebank([viaVar, '--var', `base_url=${env.APP_URL}`], env)).code, 0, '--var points the flow at another host');
+  assert.equal((await stagebank([viaVar, '--var', 'oops'], env)).code, 2);
+
   assert.equal((await stagebank(['--scenario', 'nope'], env, dir)).code, 2);
   assert.equal((await stagebank(['--seed', 'x'], env, dir)).code, 2);
   writeFileSync(join(dir, 'bad.yaml'), 'flow: bad\nsteps: [{ id: a, tool: nope }]\n');
