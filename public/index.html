@@ -54,6 +54,21 @@ tr.group td{font-weight:700;background:var(--panel);font-size:13px}
 .tag{font-size:12px;font-weight:600;padding:0 6px;border-radius:var(--r-sm);background:var(--warn-soft);color:var(--warn);margin-right:6px;white-space:nowrap}
 .invalid{color:var(--bad);font-weight:600}
 pre{margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.5;overflow:auto;max-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}
+.detail{display:grid;gap:14px}
+.detail h3{font-size:13px;margin:0;color:var(--mute);font-weight:600}
+.detail .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.detail .head b{font-size:15px;overflow-wrap:anywhere}
+.block{display:grid;gap:6px}
+.block .bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.block pre{background:var(--bg);border:1px solid var(--rule);border-radius:var(--r-sm);padding:10px;max-height:50vh}
+button.small{padding:2px 9px;font-size:12px;background:var(--bg);color:var(--ink)}
+button.small:hover{background:var(--rule)}
+.callout{margin:0;padding:8px 10px;border-radius:var(--r-sm);background:var(--bad-soft);color:var(--bad);font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.sources{margin:0;padding-left:18px;font-size:13px;display:grid;gap:6px}
+.sources small{display:block;color:var(--mute)}
+details>summary{cursor:pointer;font-size:13px;color:var(--mute);font-weight:600}
+details[open]>summary{margin-bottom:6px}
+.j-k{color:var(--ink)}.j-s{color:var(--accent)}.j-n{color:var(--warn)}.j-l{color:var(--mute)}
 .sticky{align-self:start;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
 form{display:grid;gap:8px;margin-bottom:12px}
 label{font-size:13px;color:var(--mute);display:grid;gap:3px}
@@ -123,13 +138,68 @@ function summary(ev) {
   return Object.keys(out).slice(0, 4).join(', ');
 }
 
-function showDetail(obj) {
+// JSON with keys, strings, numbers and literals marked for colour. Built from text nodes, so values are never parsed as HTML.
+function jsonView(value) {
+  const text = JSON.stringify(value, null, 2) ?? 'null';
+  const pre = el('pre');
+  let last = 0;
+  for (const m of text.matchAll(/("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)) {
+    pre.append(text.slice(last, m.index), el('span', { class: m[1] ? (m[2] ? 'j-k' : 'j-s') : m[3] ? 'j-l' : 'j-n' }, m[1] ?? m[0]), m[2] ?? '');
+    last = m.index + m[0].length;
+  }
+  pre.append(text.slice(last));
+  return pre;
+}
+
+// A titled JSON block with a Copy button. "Copied" shows only after the clipboard accepts the text.
+function block(title, value) {
+  const copy = el('button', { type: 'button', class: 'small', 'aria-label': `Copy ${title.toLowerCase()}` }, 'Copy');
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(value, null, 2)); copy.textContent = 'Copied'; }
+    catch { copy.textContent = 'Copy failed'; }
+    setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+  };
+  return el('div', { class: 'block' }, el('div', { class: 'bar' }, el('h3', {}, title), copy), jsonView(value));
+}
+
+// Every rule carries its source, so the reader can check it instead of trusting it.
+const sourcesList = (sources) => Array.isArray(sources) && sources.length > 0 && el('div', { class: 'block' }, el('h3', {}, 'Sources'),
+  el('ul', { class: 'sources' }, ...sources.map((src) => el('li', {},
+    src.url ? el('a', { href: src.url, target: '_blank', rel: 'noreferrer' }, src.source ?? src.url) : src.source,
+    el('small', {}, src.rule, src.checked ? ` · checked ${src.checked}` : '')))));
+const withoutSources = (obj) => (obj && typeof obj === 'object' && !Array.isArray(obj) && 'sources' in obj ? (({ sources, ...rest }) => rest)(obj) : obj);
+const explorer = (obj) => obj?.explorer_url && el('a', { href: obj.explorer_url, target: '_blank', rel: 'noreferrer' }, 'Open in block explorer');
+
+function showDetail(...nodes) {
   const d = $('detail');
-  d.className = '';
-  d.textContent = JSON.stringify(obj, null, 2);
+  d.replaceChildren(el('div', { class: 'detail' }, ...nodes));
   // In one-column layouts the pane sits below the lists; bring it into view so the click has visible feedback.
   const r = d.getBoundingClientRect();
   if (r.top > innerHeight || r.bottom < 0) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function eventDetail(ev) {
+  const input = parse(ev.input);
+  const out = parse(ev.output);
+  const failed = ev.ok === 0;
+  const reason = failed ? out?.error ?? out?.reason : null;
+  const head = el('div', { class: 'head' },
+    el('b', {}, ev.name), el('span', { class: `kind ${failed ? 'failed' : 'passed'}` }, failed ? 'failed' : 'ok'), ev.kind !== 'tool' && el('span', { class: 'kind' }, ev.kind),
+    el('small', { class: 'muted' }, new Date(ev.ts).toLocaleString()),
+    ev.session_id && el('small', {}, el('a', { href: `#/session/${ev.session_id}` }, 'Session')));
+  const callout = reason && el('p', { class: 'callout' }, typeof reason === 'string' ? reason : JSON.stringify(reason));
+  const inputBlock = el('details', { open: ev.kind === 'session' || null }, el('summary', {}, 'Input'), block('Input', input));
+  if (ev.name === 'record_step' && out?.request) {
+    const line = `${out.request.method} ${out.request.url} → ${out.response?.status ?? 'no response'}${out.duration_ms != null ? ` · ${out.duration_ms} ms` : ''}`;
+    return [head, el('p', { class: 'desc mono' }, line), callout, block('Request', out.request), out.response && block('Response', out.response), inputBlock];
+  }
+  return [head, callout, explorer(out), block('Output', withoutSources(out)), sourcesList(out?.sources), inputBlock];
+}
+
+function entityDetail(en) {
+  const data = parse(en.data);
+  return [el('div', { class: 'head' }, el('b', {}, en.label), el('span', { class: 'kind' }, en.kind)),
+    explorer(data), block('Data', withoutSources(data)), sourcesList(data?.sources)];
 }
 
 // Session ids from `stagebank run` start with "run-"; keep enough of them to tell two apart.
@@ -151,14 +221,14 @@ function eventRow(ev, withSession) {
     if (e.type === 'keydown' && e.key !== 'Enter') return;
     document.querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel'));
     tr.classList.add('sel');
-    showDetail({ ...ev, input: parse(ev.input), output: parse(ev.output) });
+    showDetail(...eventDetail(ev));
   };
   return tr;
 }
 
 // The status column shows only a dot, so its heading is for screen readers.
 const thead = (...cols) => el('thead', {}, el('tr', {}, ...cols.map((h) => el('th', {}, h === 'Status' ? el('span', { class: 'vh' }, h) : h))));
-const detailPanel = (hint) => el('section', { class: 'sticky' }, el('h2', {}, 'Detail'), el('div', { class: 'panel' }, el('pre', { id: 'detail', class: 'muted' }, hint)));
+const detailPanel = (hint) => el('section', { class: 'sticky' }, el('h2', {}, 'Detail'), el('div', { class: 'panel', id: 'detail' }, el('p', { class: 'desc' }, hint)));
 const failed = (err) => el('p', { class: 'invalid' }, `Could not load: ${err.message}`);
 
 // Views. Each returns the nodes for <main> and an optional handler for live events.
@@ -216,7 +286,7 @@ const views = {
       ? el('table', {}, thead('Kind', 'Label', 'Run'),
           el('tbody', {}, ...list.map((en) => {
             const tr = el('tr', { class: 'ev', tabindex: 0 }, el('td', {}, el('span', { class: 'kind' }, en.kind)), el('td', {}, en.label), el('td', { class: 'muted' }, en.run_id ?? '–'));
-            tr.onclick = () => showDetail(parse(en.data));
+            tr.onclick = () => showDetail(...entityDetail(en));
             return tr;
           })))
       : el('span', { class: 'muted' }, 'No generated data yet.'));
@@ -284,12 +354,15 @@ const views = {
           if (input.value === '') continue;
           body[input.name] = input.dataset.type === 'number' ? Number(input.value) : input.dataset.type === 'json' ? JSON.parse(input.value) : input.value;
         }
-      } catch { return showDetail({ error: 'A JSON field is not valid JSON.' }); }
+      } catch { return showDetail(el('p', { class: 'callout' }, 'A JSON field is not valid JSON.')); }
       button.disabled = true; button.textContent = 'Running…';
       try {
         const res = await fetch(`/api/tools/${select.value}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-        showDetail(await res.json());
-      } catch (err) { showDetail({ error: err.message }); }
+        const result = await res.json();
+        showDetail(...(res.ok
+          ? [block('Result', withoutSources(result)), sourcesList(result?.sources)]
+          : [el('p', { class: 'callout' }, typeof result.error === 'string' ? result.error : 'The arguments are not valid.'), block('Error', result)]));
+      } catch (err) { showDetail(el('p', { class: 'callout' }, err.message)); }
       finally { button.disabled = false; button.textContent = 'Run'; }
     };
     return { cls: 'two', nodes: [el('section', {}, el('h2', {}, 'Playground'), el('div', { class: 'panel' }, form)), detailPanel('Pick a tool, fill in the fields and run it. Results are recorded like any other call.')] };
