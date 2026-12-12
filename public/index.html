@@ -25,6 +25,7 @@ nav a[aria-current=page]{color:var(--ink);background:var(--panel)}
 #status.down{color:var(--bad)}
 main{display:grid;grid-template-columns:280px minmax(0,1fr) minmax(0,420px);gap:20px;padding:20px max(4vw,16px)}
 main.two{grid-template-columns:minmax(0,1fr) minmax(0,420px)}
+main.one{grid-template-columns:minmax(0,1fr)}
 section h2{font-size:15px;margin:0 0 10px}
 .stack{display:grid;gap:20px;align-content:start}
 .panel{background:var(--panel);border:1px solid var(--rule);border-radius:var(--r);padding:14px}
@@ -80,6 +81,13 @@ button:disabled{opacity:.6;cursor:progress}
 .scroll{overflow-x:auto}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:8px}
 .toolbar input[type=search]{flex:1 1 220px;padding:5px 9px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{padding:3px 11px;border-radius:999px;border:1px solid var(--rule);background:var(--bg);color:var(--mute);font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.chip:hover{color:var(--ink)}
+.chip[aria-current],.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.intro{display:grid;gap:8px}
+.title{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+.title h2{margin:0}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .desc{font-size:13px;color:var(--mute);margin:0}
 @media(max-width:1100px){main,main.two{grid-template-columns:minmax(0,1fr)}.sticky{position:static;max-height:none}}
@@ -90,6 +98,7 @@ button:disabled{opacity:.6;cursor:progress}
   <h1><a href="#/">Stagebank</a></h1>
   <nav aria-label="Main">
     <a href="#/" data-route="overview">Overview</a>
+    <a href="#/runs" data-route="runs">Runs</a>
     <a href="#/playground" data-route="playground">Playground</a>
   </nav>
   <span id="status" role="status">Connecting…</span>
@@ -188,7 +197,8 @@ function eventDetail(ev) {
   const head = el('div', { class: 'head' },
     el('b', {}, ev.name), el('span', { class: `kind ${failed ? 'failed' : 'passed'}` }, failed ? 'failed' : 'ok'), ev.kind !== 'tool' && el('span', { class: 'kind' }, ev.kind),
     el('small', { class: 'muted' }, new Date(ev.ts).toLocaleString()),
-    ev.session_id && el('small', {}, el('a', { href: `#/session/${ev.session_id}` }, 'Session')));
+    ev.session_id && el('small', {}, el('a', { href: `#/session/${ev.session_id}` }, 'Session')),
+    ev.run_id && el('small', {}, el('a', { href: `#/run/${ev.run_id}` }, `Run ${ev.run_id}`)));
   const callout = reason && el('p', { class: 'callout' }, typeof reason === 'string' ? reason : JSON.stringify(reason));
   const inputBlock = el('details', { open: ev.kind === 'session' || null }, el('summary', {}, 'Input'), block('Input', input));
   if (ev.name === 'record_step' && out?.request) {
@@ -200,7 +210,8 @@ function eventDetail(ev) {
 
 function entityDetail(en) {
   const data = parse(en.data);
-  return [el('div', { class: 'head' }, el('b', {}, en.label), el('span', { class: 'kind' }, en.kind)),
+  return [el('div', { class: 'head' }, el('b', {}, en.label), el('span', { class: 'kind' }, en.kind),
+    en.run_id && el('small', {}, el('a', { href: `#/run/${en.run_id}` }, `Run ${en.run_id}`))),
     explorer(data), block('Data', withoutSources(data)), sourcesList(data?.sources)];
 }
 
@@ -285,6 +296,40 @@ function eventList({ withSession = false, heading, empty }) {
   };
 }
 
+const runTitle = (r) => `${r.flow}${r.scenario ? ' / ' + r.scenario : ''}`;
+const badge = (status) => el('span', { class: `kind ${status}` }, status);
+// Today's times need no date; older ones do.
+const when = (ts) => { const d = new Date(ts); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString() : d.toLocaleString(); };
+const took = (from, to) => {
+  if (!to) return '–';
+  const ms = new Date(to) - new Date(from);
+  return ms < 1000 ? `${ms} ms` : ms < 60000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`;
+};
+
+function entityTable(items, empty, withRun = true) {
+  if (!items.length) return el('p', { class: 'desc' }, empty);
+  return el('div', { class: 'scroll' }, el('table', {}, thead('Kind', 'Label', ...(withRun ? ['Run'] : [])), el('tbody', {}, ...items.map((en) => {
+    const tr = el('tr', { class: 'ev', tabindex: 0 }, el('td', {}, el('span', { class: 'kind' }, en.kind)), el('td', {}, en.label),
+      withRun && el('td', { class: 'muted' }, en.run_id ? el('a', { href: `#/run/${en.run_id}` }, String(en.run_id)) : '–'));
+    tr.onclick = () => select(tr, () => showDetail(...entityDetail(en)));
+    tr.onkeydown = rowKeys;
+    return tr;
+  }))));
+}
+
+function runRow(r) {
+  const tr = el('tr', { class: 'ev', tabindex: 0 },
+    el('td', {}, badge(r.status)),
+    el('td', { class: 'nowrap' }, el('a', { href: `#/run/${r.id}` }, runTitle(r))),
+    el('td', { class: 'nowrap' }, r.session_id ? el('a', { href: `#/session/${r.session_id}` }, r.session_name ?? r.session_client ?? shortId(r.session_id)) : el('span', { class: 'muted' }, 'none')),
+    el('td', { class: 'nowrap mono muted' }, when(r.started_at)),
+    el('td', { class: 'nowrap mono muted' }, took(r.started_at, r.finished_at)),
+    el('td', { class: 'sum muted', title: r.summary ?? '' }, r.summary ?? ''));
+  tr.onclick = (e) => { if (!e.target.closest('a')) location.hash = `#/run/${r.id}`; };
+  tr.onkeydown = rowKeys;
+  return tr;
+}
+
 const detailPanel = (hint) => el('section', { class: 'sticky' }, el('h2', {}, 'Detail'), el('div', { class: 'panel', id: 'detail' }, el('p', { class: 'desc' }, hint)));
 const failed = (err) => el('p', { class: 'invalid' }, `Could not load: ${err.message}`);
 
@@ -319,22 +364,14 @@ const views = {
     try { data = await getJson(`/api/sessions/${encodeURIComponent(id)}`); }
     catch (err) { return { nodes: [el('section', {}, el('h2', {}, 'Session'), failed(err), el('a', { href: '#/' }, 'Back to overview'))] }; }
     const { session, runs, entities } = data;
-    const runName = (rid) => { const r = runs.find((x) => x.id === rid); return r ? `Run ${r.id}: ${r.flow}${r.scenario ? ' / ' + r.scenario : ''}` : 'Outside a run'; };
+    const runName = (rid) => { const r = runs.find((x) => x.id === rid); return r ? el('a', { href: `#/run/${r.id}` }, `Run ${r.id}: ${runTitle(r)}`) : 'Outside a run'; };
     const list = eventList({ heading: runName, empty: 'No events yet.' });
     list.set(data.events.reverse()); // oldest first reads like a timeline
     const runsBox = el('div', { class: 'panel' }, ...(runs.length ? runs.map((r) => el('div', { class: 'run' },
-      el('span', { class: `kind ${r.status}` }, r.status), el('b', {}, `${r.flow}${r.scenario ? ' / ' + r.scenario : ''}`),
-      el('small', { class: 'muted' }, new Date(r.started_at).toLocaleTimeString()), r.summary && el('p', {}, r.summary))) : [el('span', { class: 'muted' }, 'No runs. The agent starts one with start_run.')]));
-    const dataBox = el('div', { class: 'panel scroll' });
-    const renderData = (items) => dataBox.replaceChildren(items.length
-      ? el('table', {}, thead('Kind', 'Label', 'Run'),
-          el('tbody', {}, ...items.map((en) => {
-            const tr = el('tr', { class: 'ev', tabindex: 0 }, el('td', {}, el('span', { class: 'kind' }, en.kind)), el('td', {}, en.label), el('td', { class: 'muted' }, en.run_id ?? '–'));
-            tr.onclick = () => select(tr, () => showDetail(...entityDetail(en)));
-            tr.onkeydown = rowKeys;
-            return tr;
-          })))
-      : el('span', { class: 'muted' }, 'No generated data yet.'));
+      badge(r.status), el('a', { href: `#/run/${r.id}` }, el('b', {}, runTitle(r))),
+      el('small', { class: 'muted' }, `${when(r.started_at)} · took ${took(r.started_at, r.finished_at)}`), r.summary && el('p', {}, r.summary))) : [el('span', { class: 'muted' }, 'No runs. The agent starts one with start_run.')]));
+    const dataBox = el('div', { class: 'panel' });
+    const renderData = (items) => dataBox.replaceChildren(entityTable(items, 'No generated data yet.'));
     renderData(entities);
     const reloadData = debounce(async () => {
       try { renderData((await getJson(`/api/sessions/${encodeURIComponent(id)}`)).entities); } catch {}
@@ -356,6 +393,65 @@ const views = {
         if (ev.name === 'start_run' || ev.name === 'finish_run') return route();
         list.set([...list.events, ev]);
         reloadData();
+      },
+    };
+  },
+
+  async runs(status) {
+    const filters = ['all', 'passed', 'failed', 'running'];
+    const current = filters.includes(status) ? status : 'all';
+    const tbody = el('tbody', {}, el('tr', {}, el('td', { colspan: 6, class: 'muted' }, 'Loading…')));
+    const search = el('input', { type: 'search', placeholder: 'Filter by flow, scenario or session', 'aria-label': 'Filter runs' });
+    const count = el('small', { class: 'muted', 'aria-live': 'polite' });
+    const message = (node) => tbody.replaceChildren(el('tr', {}, el('td', { colspan: 6, class: 'muted' }, node)));
+    let runs = [];
+    const render = () => {
+      const q = search.value.trim().toLowerCase();
+      const shown = runs.filter((r) => (current === 'all' || r.status === current) && (!q || `${runTitle(r)} ${r.session_name ?? ''} ${r.session_id ?? ''}`.toLowerCase().includes(q)));
+      count.textContent = plural(shown.length, 'run');
+      if (shown.length) tbody.replaceChildren(...shown.map(runRow));
+      else message(runs.length ? 'No runs match the filter.' : 'No runs yet. An agent starts one with start_run, or run saved flows with npx stagebank run.');
+    };
+    const load = async () => {
+      try { runs = await getJson('/api/runs'); render(); }
+      catch (err) { message(failed(err)); }
+    };
+    search.oninput = debounce(render, 150);
+    await load();
+    const reload = debounce(load);
+    const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Status' }, ...filters.map((f) =>
+      el('a', { class: 'chip', href: f === 'all' ? '#/runs' : `#/runs/${f}`, 'aria-current': f === current ? 'page' : null }, f[0].toUpperCase() + f.slice(1))));
+    return {
+      cls: 'one',
+      nodes: [el('section', {}, el('h2', {}, 'Runs'), el('div', { class: 'toolbar' }, chips, search, count),
+        el('div', { class: 'scroll' }, el('table', {}, thead('Result', 'Run', 'Session', 'Started', 'Took', 'Summary'), tbody)))],
+      onEvent(ev) { if (ev.name === 'start_run' || ev.name === 'finish_run') reload(); },
+    };
+  },
+
+  async run(id) {
+    let data;
+    try { data = await getJson(`/api/runs/${encodeURIComponent(id)}`); }
+    catch (err) { return { nodes: [el('section', {}, el('h2', {}, 'Run'), failed(err), el('a', { href: '#/runs' }, 'Back to runs'))] }; }
+    const { run, session, entities } = data;
+    const list = eventList({ empty: 'No steps yet.' });
+    list.set(data.events.reverse()); // oldest first, in the order the steps ran
+    return {
+      cls: 'two',
+      nodes: [
+        el('div', { class: 'stack' },
+          el('section', { class: 'intro' }, el('div', { class: 'title' }, el('h2', {}, runTitle(run)), badge(run.status)),
+            el('p', { class: 'desc' }, session ? el('a', { href: `#/session/${session.id}` }, session.name ?? session.client ?? 'Session') : 'No session',
+              ` · started ${when(run.started_at)} · took ${took(run.started_at, run.finished_at)}`),
+            run.summary && el('p', { class: run.status === 'failed' ? 'callout' : 'desc' }, run.summary)),
+          el('section', {}, el('h2', {}, 'Steps'), list.node),
+          el('section', {}, el('h2', {}, 'Generated data'), el('div', { class: 'panel' }, entityTable(entities, 'This run generated no data.', false)))),
+        detailPanel('Pick a step to see its request and response.'),
+      ],
+      onEvent(ev) {
+        if (ev.run_id !== run.id) return;
+        if (ev.name === 'finish_run') return route();
+        list.set([...list.events, ev]);
       },
     };
   },
@@ -416,10 +512,11 @@ let active;
 let routeId = 0;
 async function route() {
   const mine = ++routeId;
-  const [, name = '', arg] = location.hash.match(/^#\/([\w-]*)\/?(.*)$/) ?? [];
-  const key = name === 'session' && arg ? 'session' : name === 'playground' ? 'playground' : 'overview';
-  document.querySelectorAll('nav a').forEach((a) => a.dataset.route === key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  const view = await views[key](decodeURIComponent(arg ?? ''));
+  const [, name = '', arg = ''] = location.hash.match(/^#\/([\w-]*)\/?(.*)$/) ?? [];
+  const key = ['session', 'run'].includes(name) && arg ? name : ['runs', 'playground'].includes(name) ? name : 'overview';
+  const nav = key === 'run' ? 'runs' : key;
+  document.querySelectorAll('nav a').forEach((a) => a.dataset.route === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const view = await views[key](decodeURIComponent(arg));
   if (mine !== routeId) return; // the hash changed while this view loaded
   active = view;
   $('view').className = view.cls ?? '';
