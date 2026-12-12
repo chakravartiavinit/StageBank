@@ -122,3 +122,102 @@ test('race stores masked secrets, and the caller still gets the real request', a
   for (const secret of ['sk_test_secret', 'sk_url_secret']) assert.ok(!text.includes(secret), `${secret} never reaches the database`);
   assert.ok(text.includes('idem_1') && text.includes('page=2'), 'harmless headers and parameters are kept');
 });
+
+const check = (path: string, op: string, expected?: unknown) => ({ path, op, expected });
+// Runs one check and returns whether it passed.
+async function passes(call: Awaited<ReturnType<typeof setup>>['call'], value: unknown, ...c: [string, string, unknown?]) {
+  const out = (await call('assert', { name: 'x', value, checks: [check(...c)] })).data;
+  return out.ok as boolean;
+}
+
+test('assert compares decimal strings and numbers exactly', async (t) => {
+  const { call } = await setup(t);
+  const v = { a: '10.10', b: 10.1, c: '0.30', d: '12345678901234567890.123456789', e: '-0.05', zip: '02134' };
+  assert.ok(await passes(call, v, 'a', 'eq', 10.1), 'string vs number');
+  assert.ok(await passes(call, v, 'a', 'eq', '10.1'), 'two decimal strings');
+  assert.ok(await passes(call, v, 'b', 'eq', '10.10'));
+  assert.ok(await passes(call, v, 'c', 'eq', 0.3));
+  assert.ok(await passes(call, { sum: 0.1 + 0.2 }, 'sum', 'ne', '0.3'), 'a float sum that drifted is not 0.3');
+  assert.ok(await passes(call, v, 'd', 'gt', '12345678901234567890.123456788'), 'more digits than a float holds');
+  assert.ok(!(await passes(call, v, 'd', 'eq', '12345678901234567890.12345679')));
+  assert.ok(await passes(call, v, 'e', 'lt', 0));
+  assert.ok(await passes(call, v, 'a', 'gte', '10.1') && await passes(call, v, 'a', 'lte', 10.1));
+  assert.ok(!(await passes(call, v, 'a', 'gt', 10.1)) && !(await passes(call, v, 'a', 'lt', 10.1)));
+  assert.ok(await passes(call, { n: 1e-7 }, 'n', 'eq', '0.0000001'));
+  assert.ok(!(await passes(call, v, 'zip', 'eq', '2134')), 'a leading zero keeps a string a string');
+  assert.ok(!(await passes(call, { s: 'abc' }, 's', 'gt', 1)), 'not a number: the check fails, it does not throw');
+});
+
+test('assert supports every op and array paths', async (t) => {
+  const { call } = await setup(t);
+  const v = { balance: { usdc: '2.5' }, items: [{ id: 'a1', tags: ['x', 'y'] }, { id: 'b2' }], name: 'Payout done', nothing: null };
+  const cases: [string, string, unknown, boolean][] = [
+    ['balance.usdc', 'eq', '2.50', true],
+    ['balance.usdc', 'ne', '2.5', false],
+    ['balance.usdc', 'ne', '3', true],
+    ['items[0].id', 'eq', 'a1', true],
+    ['items[1].id', 'eq', 'a1', false],
+    ['items[0].tags[1]', 'eq', 'y', true],
+    ['items[5]', 'missing', undefined, true],
+    ['items[0].id', 'exists', undefined, true],
+    ['nothing', 'exists', undefined, true],
+    ['balance.eur', 'exists', undefined, false],
+    ['balance.eur', 'missing', undefined, true],
+    ['balance.eur', 'eq', 1, false],
+    ['name', 'contains', 'done', true],
+    ['name', 'contains', 'gone', false],
+    ['items[0].tags', 'contains', 'y', true],
+    ['items[0].tags', 'contains', 'z', false],
+    ['name', 'matches', '^Payout \\w+$', true],
+    ['name', 'matches', '^done', false],
+    ['items', 'length', 2, true],
+    ['items', 'length', 3, false],
+    ['name', 'length', 11, true],
+    ['', 'exists', undefined, true],
+    ['', 'length', 3, false],
+  ];
+  for (const [path, op, expected, ok] of cases) assert.equal(await passes(call, v, path, op, expected), ok, `${path} ${op} ${expected}`);
+  const whole = (await call('assert', { name: 'x', value: [1, 2, 3], checks: [check('', 'length', 3), check('[2]', 'eq', 3)] })).data;
+  assert.ok(whole.ok, 'an empty path is the whole value; a path can start with an index');
+});
+
+test('assert reports every check and says which ones failed', async (t) => {
+  const { call, stored } = await setup(t);
+  const out = (await call('assert', { name: 'final state', value: { balance: '8', payouts: [1, 2] }, checks: [check('balance', 'eq', '2'), check('payouts', 'length', 1), check('balance', 'gt', 1), check('missing.path', 'eq', 1)] })).data;
+  assert.equal(out.ok, false);
+  assert.equal(out.step, 'final state');
+  assert.deepEqual(out.results.map((r: { ok: boolean }) => r.ok), [false, false, true, false]);
+  assert.deepEqual(out.results[0], { path: 'balance', op: 'eq', expected: '2', actual: '8', ok: false });
+  assert.match(out.reason, /3 of 4 checks failed/);
+  assert.match(out.reason, /balance eq "2" failed: actual "8"/);
+  assert.match(out.reason, /missing\.path eq 1 failed: path not found/);
+  assert.equal((await stored()).events[0].ok, 0, 'a failed assert is a failed event');
+});
+
+test('assert rejects a bad call', async (t) => {
+  const { call, targetUrl } = await setup(t);
+  assert.match((await call('assert', { name: 'x', checks: [check('a', 'exists')] })).data, /either `value` or `request`/);
+  assert.match((await call('assert', { name: 'x', value: 1, request: { url: targetUrl }, checks: [check('', 'exists')] })).data, /either `value` or `request`/);
+  assert.match((await call('assert', { name: 'x', value: {}, checks: [check('a', 'eq')] })).data, /needs `expected`/);
+  assert.match((await call('assert', { name: 'x', value: {}, checks: [check('a', 'matches', '(')] })).data, /not a valid regular expression/);
+  assert.equal((await call('assert', { name: 'x', value: {}, checks: [check('a', 'nope', 1)] })).isError, true);
+  assert.equal((await call('assert', { name: 'x', value: {}, checks: [] })).isError, true);
+});
+
+test('assert fetches a request and checks status, headers and body, with secrets masked in the stored copy', async (t) => {
+  const { call, targetUrl, stored } = await setup(t, (_req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json', 'x-request-id': 'req_9', 'set-cookie': 'sid=cookie_secret' });
+    res.end(JSON.stringify({ balance: { usdc: '2.00' }, items: [{ id: 'p1' }] }));
+  });
+  const out = (
+    await call('assert', {
+      name: 'balance after payout',
+      request: { url: `${targetUrl}/balance?api_key=sk_url_secret`, headers: { authorization: 'Bearer sk_test_secret' } },
+      checks: [check('status', 'eq', 200), check('body.balance.usdc', 'eq', 2), check('body.items[0].id', 'eq', 'p1'), check('headers.x-request-id', 'eq', 'req_9')],
+    })
+  ).data;
+  assert.equal(out.ok, true, out.reason);
+  assert.equal(out.request.headers.authorization, 'Bearer sk_test_secret', 'the caller gets the real request back');
+  const { text } = await stored();
+  for (const secret of ['sk_test_secret', 'sk_url_secret', 'cookie_secret']) assert.ok(!text.includes(secret), `${secret} never reaches the database`);
+});
