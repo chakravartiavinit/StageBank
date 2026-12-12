@@ -29,10 +29,21 @@ main.one{grid-template-columns:minmax(0,1fr)}
 section h2{font-size:15px;margin:0 0 10px}
 .stack{display:grid;gap:20px;align-content:start}
 .panel{background:var(--panel);border:1px solid var(--rule);border-radius:var(--r);padding:14px}
-.session{display:block;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px;text-decoration:none}
-.session:last-child,.run:last-child{border-bottom:0}
-.session b{display:block}
-.session small,.muted{color:var(--mute)}
+.run:last-child{border-bottom:0}
+.muted{color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{display:grid;align-content:start;text-align:left;padding:10px 14px;border:1px solid var(--rule);border-radius:var(--r);background:var(--panel);color:var(--ink);font-weight:400;text-decoration:none}
+.stat b{font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;font-weight:600;color:var(--mute)}
+.stat small{font-size:12px;color:var(--mute)}
+a.stat:hover,button.stat:hover{border-color:var(--mute)}
+.stat.bad b{color:var(--bad)}
+.sessions{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:10px}
+.session{display:grid;align-content:start;gap:2px;padding:10px 12px;border:1px solid var(--rule);border-radius:var(--r);background:var(--panel);font-size:14px;text-decoration:none}
+.session:hover{border-color:var(--mute)}
+.session b{overflow-wrap:anywhere}
+.session small{color:var(--mute)}
+.counts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .run{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
 .run p{flex-basis:100%;margin:0;color:var(--mute)}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -40,6 +51,7 @@ th{text-align:left;color:var(--mute);font-weight:600;font-size:13px;padding:6px 
 td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:baseline}
 td.sum{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){td.sum{min-width:200px}}
+}
 td.nowrap,td:first-child{white-space:nowrap}
 .mono{font-family:var(--mono);font-size:12.5px}
 tr.ev{cursor:pointer}tr.ev:hover{background:var(--panel)}
@@ -291,13 +303,15 @@ function eventList({ withSession = false, heading, empty }) {
     node: el('div', {}, toolbar, el('div', { class: 'scroll' }, el('table', {}, thead('Time', 'Status', 'Name', ...(withSession ? ['Session'] : []), 'Summary'), tbody))),
     set(list) { events = list; loading = false; render(); },
     fail(err) { loading = true; message(failed(err)); },
+    showFailures() { failures.checked = true; render(); toolbar.scrollIntoView({ behavior: 'smooth', block: 'center' }); failures.focus(); },
     get events() { return events; },
     render,
   };
 }
 
 const runTitle = (r) => `${r.flow}${r.scenario ? ' / ' + r.scenario : ''}`;
-const badge = (status) => el('span', { class: `kind ${status}` }, status);
+const badgeText = (status, text) => el('span', { class: `kind ${status}` }, text);
+const badge = (status) => badgeText(status, status);
 // Today's times need no date; older ones do.
 const when = (ts) => { const d = new Date(ts); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString() : d.toLocaleString(); };
 const took = (from, to) => {
@@ -336,26 +350,51 @@ const failed = (err) => el('p', { class: 'invalid' }, `Could not load: ${err.mes
 // Views. Each returns the nodes for <main> and an optional handler for live events.
 const views = {
   async overview() {
-    const sessionsBox = el('div', { class: 'panel' }, el('span', { class: 'muted' }, 'Loading…'));
     const list = eventList({ withSession: true, empty: `Waiting for the first event. Connect an agent to ${location.origin}/mcp.` });
+    const stats = el('div', { class: 'stats' });
+    const sessionsBox = el('div', {}, el('p', { class: 'desc' }, 'Loading…'));
+    const sessionsHeading = el('h2', {}, 'Sessions');
+    let sessions = [];
+    let showAll = false;
+    const stat = (label, value, note, { href, onclick, bad } = {}) =>
+      el(href ? 'a' : onclick ? 'button' : 'div', { class: `stat ${bad ? 'bad' : ''}`, href, onclick, type: onclick ? 'button' : null }, el('b', {}, String(value)), el('span', {}, label), note && el('small', {}, note));
+    const renderStats = () => {
+      const passed = sessions.reduce((n, s) => n + s.passed, 0);
+      const failedRuns = sessions.reduce((n, s) => n + s.failed, 0);
+      const failedCalls = list.events.filter((ev) => ev.ok === 0).length;
+      stats.replaceChildren(
+        stat('Sessions', sessions.length, null),
+        stat('Runs passed', passed, null, { href: '#/runs/passed' }),
+        stat('Runs failed', failedRuns, null, { href: '#/runs/failed', bad: failedRuns > 0 }),
+        stat('Failed calls', failedCalls, `in the last ${plural(list.events.length, 'event')}`, { onclick: list.showFailures, bad: failedCalls > 0 }));
+    };
+    const renderSessions = () => {
+      sessionsHeading.textContent = sessions.length ? `Sessions (${sessions.length})` : 'Sessions';
+      if (!sessions.length) return sessionsBox.replaceChildren(el('p', { class: 'desc' }, `No sessions yet. Connect an agent to ${location.origin}/mcp, or run saved flows with npx stagebank run.`));
+      const shown = showAll ? sessions : sessions.slice(0, 6);
+      const more = sessions.length > 6 && el('button', { type: 'button', class: 'small', onclick: () => { showAll = !showAll; renderSessions(); } }, showAll ? 'Show fewer' : `Show all ${sessions.length}`);
+      sessionsBox.replaceChildren(el('div', { class: 'sessions' }, ...shown.map((s) => el('a', { class: 'session', href: `#/session/${s.id}` },
+        el('b', {}, s.name ?? s.client ?? 'Unknown client'),
+        el('small', {}, `${s.name && s.client ? s.client + ' · ' : ''}${when(s.started_at)} · ${plural(s.events, 'event')}`),
+        (s.passed > 0 || s.failed > 0) && el('span', { class: 'counts' }, s.passed > 0 && badgeText('passed', `${s.passed} passed`), s.failed > 0 && badgeText('failed', `${s.failed} failed`))))), ...(more ? [more] : []));
+    };
     const loadSessions = async () => {
-      try {
-        const list = await getJson('/api/sessions');
-        sessionsBox.replaceChildren(...(list.length ? list.map((s) => el('a', { class: 'session', href: `#/session/${s.id}` },
-          el('b', {}, s.name ?? s.client ?? 'Unknown client'),
-          el('small', {}, `${s.name ? s.client + ' · ' : ''}${new Date(s.started_at).toLocaleString()} · ${s.events} events`))) : [el('span', { class: 'muted' }, 'No sessions yet. Connect an agent to /mcp.')]));
-      } catch (err) { sessionsBox.replaceChildren(failed(err)); }
+      try { sessions = await getJson('/api/sessions'); renderSessions(); renderStats(); }
+      catch (err) { sessionsBox.replaceChildren(failed(err)); }
     };
     const reloadSessions = debounce(loadSessions);
     try { list.set(await getJson('/api/events')); } catch (err) { list.fail(err); }
-    loadSessions();
+    await loadSessions();
     return {
+      cls: 'two',
       nodes: [
-        el('section', {}, el('h2', {}, 'Sessions'), sessionsBox),
-        el('section', {}, el('h2', {}, 'Live events'), list.node),
+        el('div', { class: 'stack' },
+          stats,
+          el('section', {}, sessionsHeading, sessionsBox),
+          el('section', {}, el('h2', {}, 'Live events'), list.node)),
         detailPanel('Pick an event to see its input and output.'),
       ],
-      onEvent(ev) { list.set([ev, ...list.events].slice(0, 500)); reloadSessions(); },
+      onEvent(ev) { list.set([ev, ...list.events].slice(0, 500)); renderStats(); reloadSessions(); },
     };
   },
 
