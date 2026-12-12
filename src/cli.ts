@@ -17,7 +17,8 @@ Usage:
                     Run saved flows without an agent, for CI. Paths are flow
                     files or folders (default .stagebank/flows). --var replaces
                     a flow var, such as base_url=http://app:3000. Exits 1 when
-                    a scenario fails, 2 when a flow file is invalid.
+                    a scenario fails, 2 when a flow file or an argument is
+                    invalid or no flow file is found.
 
 Environment:
   PORT                     Port (default 4810)
@@ -63,7 +64,7 @@ async function runCommand(argv: string[]): Promise<number> {
   }
   const { positionals, values } = opts;
   const seed = values.seed === undefined ? undefined : Number(values.seed);
-  if (seed !== undefined && !(Number.isInteger(seed) && seed >= 0)) {
+  if (values.seed !== undefined && !/^\d+$/.test(values.seed)) {
     console.error(`--seed must be a whole number, got ${values.seed}`);
     return 2;
   }

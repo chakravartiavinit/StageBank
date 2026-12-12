@@ -63,6 +63,7 @@ scenarios:
 
   assert.equal((await stagebank(['--scenario', 'nope'], env, dir)).code, 2);
   assert.equal((await stagebank(['--seed', 'x'], env, dir)).code, 2);
+  assert.equal((await stagebank(['--seed', ''], env, dir)).code, 2);
   writeFileSync(join(dir, 'bad.yaml'), 'flow: bad\nsteps: [{ id: a, tool: nope }]\n');
   const bad = await stagebank([join(dir, 'bad.yaml')], env);
   assert.equal(bad.code, 2);
