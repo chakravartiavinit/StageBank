@@ -50,7 +50,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;color:var(--mute);font-weight:600;font-size:13px;padding:6px 8px;border-bottom:1px solid var(--rule)}
 td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:baseline}
 td.sum{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:600px){td.sum{min-width:200px}}
+@media(max-width:600px){
+  td.sum{min-width:200px}
+  /* Phones: each event becomes two lines (time, status, name, then the summary) instead of a table that scrolls sideways. */
+  table.events,table.events tbody,table.events tr.group{display:block}
+  table.events thead{display:none}
+  table.events tr.ev{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:baseline;border-bottom:1px solid var(--rule)}
+  table.events tr.ev td{border:0}
+  table.events tr.group td{display:block}
+  table.events td.sum{grid-column:1/-1;width:auto;max-width:none;min-width:0;padding-top:0}
 }
 td.nowrap,td:first-child{white-space:nowrap}
 .mono{font-family:var(--mono);font-size:12.5px}
@@ -300,7 +308,7 @@ function eventList({ withSession = false, heading, empty }) {
   failures.onchange = render;
   const toolbar = el('div', { class: 'toolbar' }, search, el('label', { class: 'check' }, failures, 'Failures only'), count);
   return {
-    node: el('div', {}, toolbar, el('div', { class: 'scroll' }, el('table', {}, thead('Time', 'Status', 'Name', ...(withSession ? ['Session'] : []), 'Summary'), tbody))),
+    node: el('div', {}, toolbar, el('div', { class: 'scroll' }, el('table', { class: 'events' }, thead('Time', 'Status', 'Name', ...(withSession ? ['Session'] : []), 'Summary'), tbody))),
     set(list) { events = list; loading = false; render(); },
     fail(err) { loading = true; message(failed(err)); },
     showFailures() { failures.checked = true; render(); toolbar.scrollIntoView({ behavior: 'smooth', block: 'center' }); failures.focus(); },
