@@ -12,7 +12,7 @@ Usage:
 Environment:
   PORT                     Port (default 4810)
   HOST                     Interface (default 127.0.0.1)
-  STAGEBANK_DATA           Data folder (default ./.stagebank)
+  STAGEBANK_DATA           Data folder (default ~/.stagebank)
   STAGEBANK_ALLOWED_HOSTS  Extra Host headers to accept, comma-separated
   STAGEBANK_URL            Server for "stagebank mcp" (default http://127.0.0.1:$PORT)`;
 
