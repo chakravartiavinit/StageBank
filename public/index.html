@@ -84,7 +84,7 @@ pre{margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.5;overflow:a
 .block pre{background:var(--bg);border:1px solid var(--rule);border-radius:var(--r-sm);padding:10px;max-height:50vh}
 button.small{padding:2px 9px;font-size:12px;background:var(--bg);color:var(--ink)}
 button.small:hover{background:var(--rule)}
-.callout{margin:0;padding:8px 10px;border-radius:var(--r-sm);background:var(--bad-soft);color:var(--bad);font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.callout{white-space:pre-line;margin:0;padding:8px 10px;border-radius:var(--r-sm);background:var(--bad-soft);color:var(--bad);font-weight:600;font-size:14px;overflow-wrap:anywhere}
 .sources{margin:0;padding-left:18px;font-size:13px;display:grid;gap:6px}
 .sources small{display:block;color:var(--mute)}
 details>summary{cursor:pointer;font-size:13px;color:var(--mute);font-weight:600}
@@ -98,6 +98,9 @@ select,input,textarea,button{font:inherit;padding:7px 9px;border-radius:7px;bord
 textarea{font-family:var(--mono);font-size:13px;min-height:64px}
 button{background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
 button:disabled{opacity:.6;cursor:progress}
+button.secondary{background:var(--bg);color:var(--ink)}
+.fields{display:grid;gap:8px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .scroll{overflow-x:auto}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:8px}
 .toolbar input[type=search]{flex:1 1 220px;padding:5px 9px}
@@ -550,15 +553,16 @@ const views = {
     };
   },
 
-  async playground() {
+  async playground(picked) {
     let tools;
     try { tools = await getJson('/api/tools'); } catch (err) { return { nodes: [failed(err)] }; }
     // Run tools (record_step, start_run, ...) need an MCP session; the playground offers the rest.
     tools = tools.filter((t) => !['name_session', 'start_run', 'record_step', 'finish_run'].includes(t.name));
-    const select = el('select', { id: 'tool' }, ...tools.map((t) => el('option', { value: t.name }, t.title ?? t.name)));
-    const fields = el('div', { class: 'stack', style: 'gap:8px' });
+    const select = el('select', { id: 'tool' }, ...tools.map((t) => el('option', { value: t.name, selected: t.name === picked || null }, t.title ?? t.name)));
+    const fields = el('div', { class: 'fields' });
     const desc = el('p', { class: 'desc' });
     const button = el('button', { type: 'submit' }, 'Run');
+    const actions = el('div', { class: 'actions' }, button, el('button', { type: 'reset', class: 'secondary' }, 'Clear'), el('small', { class: 'muted' }, 'Ctrl+Enter runs the tool'));
     const tool = () => tools.find((t) => t.name === select.value);
     const renderFields = () => {
       const t = tool();
@@ -575,9 +579,11 @@ const views = {
         return el('label', { for: id }, label, el('input', { id, name }), help);
       }));
     };
-    select.onchange = renderFields;
+    // The tool name goes in the address, so a reload or a shared link opens the same tool.
+    select.onchange = () => { history.replaceState(null, '', `#/playground/${select.value}`); renderFields(); };
     renderFields();
-    const form = el('form', {}, el('label', { for: 'tool' }, 'Tool', select), desc, fields, button);
+    const form = el('form', {}, el('label', { for: 'tool' }, 'Tool', select), desc, fields, actions);
+    form.onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); } };
     form.onsubmit = async (e) => {
       e.preventDefault();
       const body = {};
@@ -589,12 +595,18 @@ const views = {
         }
       } catch { return showDetail(el('p', { class: 'callout' }, 'A JSON field is not valid JSON.')); }
       button.disabled = true; button.textContent = 'Running…';
+      const t = tool();
+      const started = performance.now();
       try {
-        const res = await fetch(`/api/tools/${select.value}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const res = await fetch(`/api/tools/${t.name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
         const result = await res.json();
-        showDetail(...(res.ok
-          ? [block('Result', withoutSources(result)), sourcesList(result?.sources)]
-          : [el('p', { class: 'callout' }, typeof result.error === 'string' ? result.error : 'The arguments are not valid.'), block('Error', result)]));
+        // A check tool answers 200 with ok: false when the check fails; that is a failed result, not an error.
+        const failedCall = !res.ok || result?.ok === false;
+        const reason = res.ok ? result?.reason : typeof result.error === 'string' ? result.error
+          : Array.isArray(result.error) ? result.error.map((i) => `${i.path?.join('.') || 'arguments'}: ${i.message}`).join('\n') : 'The arguments are not valid.';
+        showDetail(el('div', { class: 'head' }, el('b', {}, t.title ?? t.name), badgeText(failedCall ? 'failed' : 'passed', failedCall ? 'failed' : 'ok'), el('small', { class: 'muted' }, `${Math.round(performance.now() - started)} ms`)),
+          failedCall && reason && el('p', { class: 'callout' }, reason), explorer(result),
+          block(res.ok ? 'Result' : 'Error', withoutSources(result)), sourcesList(result?.sources));
       } catch (err) { showDetail(el('p', { class: 'callout' }, err.message)); }
       finally { button.disabled = false; button.textContent = 'Run'; }
     };
