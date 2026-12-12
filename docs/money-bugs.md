@@ -2,17 +2,17 @@
 
 Bugs that lose money, break compliance or strand customers in stablecoin payment apps, and how to test each one with Stagebank. Use it as a review checklist even if you do not use Stagebank.
 
-Status shows what Stagebank can test today. "Phase 2" items need webhook packs, `race` or `assert`, which are on the [roadmap](PLAN.md#build-order).
+Status shows what Stagebank can test today. "Phase 2" items need webhook packs, which are on the [roadmap](PLAN.md#build-order).
 
 ## Money loss
 
 | # | Bug | How to test | Stagebank |
 |---|---|---|---|
 | 1 | **Duplicate webhook credits twice.** The partner retries `payin.completed` and the handler credits the wallet again. | Send the same event twice with the same event id. Assert one ledger entry and one on-chain transfer. | Phase 2 (`send_webhook` with `chaos.duplicate`) |
-| 2 | **Two payouts for one request.** The client retries after a timeout and the API creates a second payout. | Send the same create-payout request twice in parallel with the same idempotency key. Assert one payout. | Phase 2 (`race`) |
-| 3 | **Parallel withdrawals overdraw a balance.** Two withdrawals each pass the balance check before either debits. | Fund a wallet with 10 USDC, send two 8 USDC withdrawals at the same time. Assert one fails. | Phase 2 (`race`) |
-| 4 | **Underpaid pay-in credited in full.** The customer sends 90 and is credited 100. | Pay in less than the quote. Assert the credit equals the amount received or the pay-in is held. | Today: `record_step` with the underpaid amount; `assert` in phase 2 |
-| 5 | **Rounding loses minor units.** Converting INR (2 decimals) to USDC (6 decimals) and back drops or creates value. | Run amounts such as 0.01, 0.015 and 999999.995 through quote and settle. Assert totals balance to the minor unit. | Today: `record_step`; `ledger_check` in phase 2 |
+| 2 | **Two payouts for one request.** The client retries after a timeout and the API creates a second payout. | Send the same create-payout request twice in parallel with the same idempotency key. Assert one payout. | Today: `race` |
+| 3 | **Parallel withdrawals overdraw a balance.** Two withdrawals each pass the balance check before either debits. | Fund a wallet with 10 USDC, send two 8 USDC withdrawals at the same time. Assert one fails. | Today: `race` |
+| 4 | **Underpaid pay-in credited in full.** The customer sends 90 and is credited 100. | Pay in less than the quote. Assert the credit equals the amount received or the pay-in is held. | Today: `record_step` with the underpaid amount; `assert` |
+| 5 | **Rounding loses minor units.** Converting INR (2 decimals) to USDC (6 decimals) and back drops or creates value. | Run amounts such as 0.01, 0.015 and 999999.995 through quote and settle. Assert totals balance to the minor unit. | Today: `record_step`; `ledger_check`, `assert` |
 | 6 | **Deposit to the wrong chain or token is lost.** The customer sends USDC on Base to a Solana deposit flow, or sends a look-alike token. | Fund the deposit address on another network or with another token. Assert the app flags it and offers recovery. | Today: `fund` on another network, `wait_for_deposit` |
 
 ## Security
