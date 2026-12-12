@@ -8,5 +8,6 @@ import validate from './validate.ts';
 import wallets from './wallets.ts';
 import checks from './checks.ts';
 import runs from './runs.ts';
+import flows from './flows.ts';
 
-export const tools = [...flow, ...persona, ...kyc, ...bank, ...cases, ...validate, ...wallets, ...checks, ...runs];
+export const tools = [...flow, ...persona, ...kyc, ...bank, ...cases, ...validate, ...wallets, ...checks, ...runs, ...flows];
