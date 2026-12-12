@@ -156,6 +156,7 @@ export default [
       if ((value === undefined) === (req === undefined)) throw new ToolError('Pass either `value` or `request`, not both and not neither.');
       for (const c of checks) {
         if (c.op !== 'exists' && c.op !== 'missing' && c.expected === undefined) throw new ToolError(`Check "${c.path}" ${c.op} needs \`expected\`.`);
+        if (c.op === 'length' && !Number.isInteger(c.expected)) throw new ToolError(`Check "${c.path}" length: \`expected\` must be an integer, got ${show(c.expected)}.`);
         if (c.op === 'matches') {
           if (String(c.expected).length > MAX_PATTERN) throw new ToolError(`Check "${c.path}" matches: the pattern is longer than ${MAX_PATTERN} characters.`);
           try {

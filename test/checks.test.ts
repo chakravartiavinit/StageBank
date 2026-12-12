@@ -200,6 +200,8 @@ test('assert rejects a bad call', async (t) => {
   assert.match((await call('assert', { name: 'x', value: 1, request: { url: targetUrl }, checks: [check('', 'exists')] })).data, /either `value` or `request`/);
   assert.match((await call('assert', { name: 'x', value: {}, checks: [check('a', 'eq')] })).data, /needs `expected`/);
   assert.match((await call('assert', { name: 'x', value: {}, checks: [check('a', 'matches', '(')] })).data, /not a valid regular expression/);
+  assert.match((await call('assert', { name: 'x', value: [1], checks: [check('', 'length', '1')] })).data, /length: `expected` must be an integer/);
+  assert.match((await call('assert', { name: 'x', value: [1], checks: [check('', 'length', 1.5)] })).data, /must be an integer/);
   assert.equal((await call('assert', { name: 'x', value: {}, checks: [check('a', 'nope', 1)] })).isError, true);
   assert.equal((await call('assert', { name: 'x', value: {}, checks: [] })).isError, true);
 });
