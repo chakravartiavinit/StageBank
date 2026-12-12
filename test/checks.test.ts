@@ -395,3 +395,14 @@ test('race counts a copy that got no response as status 0 and judges by the othe
   assert.deepEqual([...same.statuses].sort(), [0, 200, 200]);
   assert.equal(same.ok, true);
 });
+
+test('race one_success fails when no copy succeeded', async (t) => {
+  const { call, targetUrl } = await setup(t, (_req, res) => json(res, 422, { error: 'insufficient funds' }));
+  const out = (await call('race', { name: 'all rejected', request: { url: targetUrl } })).data;
+  assert.equal(out.ok, false);
+  assert.equal(out.successes, 0);
+  assert.equal(out.reason, 'No copy succeeded (statuses 422, 422), so the race proved nothing. Check the request first: auth, signature or body.');
+  const down = (await call('race', { name: 'down', request: { url: 'http://127.0.0.1:1/' } })).data;
+  assert.equal(down.ok, false, 'no response at all proves nothing either');
+  assert.equal((await call('race', { name: 'rejected, same', expect: 'all_same', request: { url: targetUrl } })).data.ok, true, 'all_same only wants equal answers');
+});

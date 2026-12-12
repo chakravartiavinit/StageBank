@@ -120,6 +120,7 @@ export default [
       const successes = statuses.filter((s) => s >= 200 && s < 300).length;
       const got = responses.filter((r) => r.status !== 0);
       let reason: string | undefined;
+      if (expect === 'one_success' && successes === 0) reason = `No copy succeeded (statuses ${statuses.join(', ')}), so the race proved nothing. Check the request first: auth, signature or body.`;
       if (expect === 'one_success' && successes > 1) reason = `${successes} of ${copies} copies succeeded (statuses ${statuses.join(', ')}); expected at most one.`;
       if (expect === 'all_same' && !got.length) reason = 'No copy got a response.';
       else if (expect === 'all_same' && !got.every((r) => r.status === got[0].status && isDeepStrictEqual(r.body, got[0].body)))
