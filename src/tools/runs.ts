@@ -1,66 +1,17 @@
 import { z } from 'zod';
 import { defineTool, ToolError, type ToolContext } from './tool.ts';
 import type { RunRow } from '../db.ts';
-import { hostUrl, maskUrl } from '../net.ts';
-
-const MAX_BODY = 256 * 1024; // bytes of a response body that are read and kept
-const SECRET_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie)$|secret|token|signature|key|auth|password|session|credential/i;
-// Kept visible: duplicate-request tests need to compare them, and they carry no credentials.
-const PUBLIC_HEADER = /^(x-)?idempotency-key$|^www-authenticate$|^(x-)?(request|correlation|session)-id$/i;
+import { hostUrl } from '../net.ts';
+import { maskStep, requestSchema, sendRequest } from '../http.ts';
 
 function needSession(ctx: ToolContext) {
   if (!ctx.sessionId) throw new ToolError('Runs belong to an MCP session. Call this tool from an MCP client.');
   return ctx.sessionId;
 }
 
-const maskHeaders = (h: Record<string, string> = {}) =>
-  Object.fromEntries(Object.entries(h).map(([k, v]) => [k, SECRET_HEADER.test(k) && !PUBLIC_HEADER.test(k) ? '***' : v]));
-
-// Read at most MAX_BODY bytes, so a huge response cannot fill the database or the dashboard.
-async function readBody(r: Response) {
-  const reader = r.body?.getReader();
-  if (!reader) return '';
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  let cut = false;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    size += value.length;
-    if (size > MAX_BODY) {
-      cut = true;
-      await reader.cancel();
-      break;
-    }
-  }
-  const text = Buffer.concat(chunks).subarray(0, MAX_BODY).toString('utf8');
-  if (cut) return `${text}… [cut at ${MAX_BODY} bytes]`;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
-}
-
-type Step = { request: { url: string; headers?: Record<string, string> }; response?: { headers?: Record<string, string> } };
-/** Copy that is safe to store: secret headers and URL secrets masked, in both the request and the response. */
-const maskStep = <T extends Step>(s: T): T => ({
-  ...s,
-  request: { ...s.request, url: maskUrl(s.request.url), headers: maskHeaders(s.request.headers) },
-  ...(s.response ? { response: { ...s.response, headers: maskHeaders(s.response.headers) } } : {}),
-});
-
 // What run tools return: a named run_id instead of a raw database row.
 const runView = (r: RunRow | undefined) =>
   r && { run_id: r.id, flow: r.flow, scenario: r.scenario, status: r.status, summary: r.summary, started_at: r.started_at, finished_at: r.finished_at };
-
-const request = z.object({
-  method: z.string().default('GET'),
-  url: z.url(),
-  headers: z.record(z.string(), z.string()).optional(),
-  body: z.unknown().optional().describe('JSON body. Strings are sent as-is.'),
-});
 
 export default [
   defineTool({
@@ -101,7 +52,7 @@ export default [
       'Set `expect_status` to mark the step failed when the status differs. Returns { step, ok, reason?, request, response: { status, headers, body }, duration_ms? }.',
     input: {
       name: z.string().min(1).describe('Step name, such as "create customer".'),
-      request,
+      request: requestSchema,
       response: z
         .object({ status: z.number().int(), headers: z.record(z.string(), z.string()).optional(), body: z.unknown().optional() })
         .optional()
@@ -110,24 +61,8 @@ export default [
     },
     async run({ name, request: req, response, expect_status }, ctx) {
       const { url, note } = hostUrl(req.url);
-      let res = response;
-      let ms: number | undefined;
-      if (!res) {
-        const started = performance.now();
-        const body = req.body === undefined ? undefined : typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
-        const headers = { ...(body && typeof req.body !== 'string' ? { 'content-type': 'application/json' } : {}), ...req.headers };
-        let r: Response;
-        try {
-          r = await fetch(url, { method: req.method, headers, body, signal: AbortSignal.timeout(30_000), redirect: 'manual' });
-        } catch (err) {
-          throw new ToolError(`Request to ${maskUrl(url)} failed: ${(err as Error).cause ?? (err as Error).message}`);
-        }
-        ms = Math.round(performance.now() - started);
-        const got: Record<string, string> = Object.fromEntries(r.headers);
-        // Headers objects fold repeated Set-Cookie headers; keep every cookie for the agent.
-        if (r.headers.getSetCookie().length > 1) got['set-cookie'] = r.headers.getSetCookie().join('\n');
-        res = { status: r.status, headers: got, body: await readBody(r) };
-      }
+      const sent = response ? undefined : await sendRequest(req, url);
+      const res = response ?? sent!;
       const ok = expect_status === undefined || res.status === expect_status;
       const step = {
         step: name,
@@ -136,7 +71,7 @@ export default [
         ...(note ? { note } : {}),
         request: { method: req.method, url, headers: req.headers ?? {}, body: req.body },
         response: { status: res.status, headers: res.headers ?? {}, body: res.body },
-        ...(ms !== undefined ? { duration_ms: ms } : {}),
+        ...(sent ? { duration_ms: sent.duration_ms } : {}),
       };
       return step;
     },
