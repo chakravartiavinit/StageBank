@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { defineTool, ToolError } from './tool.ts';
 import { hostUrl } from '../net.ts';
-import { cmpDec, parseDec } from '../decimal.ts';
+import { addDec, cmpDec, fmtDec, parseDec, type Dec } from '../decimal.ts';
 import { maskStep, requestSchema, sendRequest } from '../http.ts';
 
 // Dot and bracket path ("body.items[0].id") into a value. An empty path is the value itself.
@@ -57,6 +57,15 @@ function evaluate({ op, expected }: Check, { found, value }: { found: boolean; v
 
 const show = (v: unknown) => JSON.stringify(v) ?? 'undefined';
 const maskIfRequest = (o: any) => (o.request ? maskStep(o) : o);
+
+const amount = z.union([z.string(), z.number()]).describe('Decimal string or number, such as "10.50".');
+const RULES = ['balanced', 'no_negative', 'balances_match', 'unique_ids'] as const;
+const ZERO: Dec = { n: 0n, s: 0 };
+function dec(v: string | number, where: string): Dec {
+  const d = parseDec(v);
+  if (!d) throw new ToolError(`${where} is not a decimal number: ${show(v)}`);
+  return d;
+}
 
 export default [
   defineTool({
@@ -149,5 +158,55 @@ export default [
     },
     redact: maskIfRequest,
     redactOutput: maskIfRequest,
+  }),
+  defineTool({
+    name: 'ledger_check',
+    title: 'Check ledger invariants',
+    description:
+      'Check the invariants of a double-entry ledger with exact decimal math (no floating point). Pass the ledger `entries` you read from the app: { id?, account, amount, currency? }, ' +
+      'where amount is signed (positive = credit to that account, negative = debit). Without `currency` an entry is in currency "default". Rules, all of which apply by default (or pick some with `rules`): ' +
+      '"balanced" (the signed sum of all entries is zero in each currency), ' +
+      '"no_negative" (no account ends below zero, except the accounts named in `allow_negative`, such as "external" or "funding"), ' +
+      '"balances_match" (needs `balances`: { account, currency?, amount } as the app reports them; each must equal the sum of that account\'s entries), ' +
+      '"unique_ids" (no entry id appears twice: a webhook that was credited twice). Rules that need data you did not pass (`balances`, entry ids) are skipped unless you list them. ' +
+      'Returns { ok, violations: [{ rule, account?, currency?, detail }], totals: { [currency]: { [account]: amount } } }. ok is false when any rule is violated.',
+    input: {
+      entries: z.array(z.object({ id: z.union([z.string(), z.number()]).optional(), account: z.string().min(1), amount, currency: z.string().optional() })),
+      balances: z.array(z.object({ account: z.string().min(1), currency: z.string().optional(), amount })).optional(),
+      allow_negative: z.array(z.string()).optional().describe('Accounts that may go below zero, such as "external".'),
+      rules: z.array(z.enum(RULES)).optional().describe('Default: every rule that applies.'),
+    },
+    run({ entries, balances, allow_negative = [], rules }) {
+      const run = new Set(rules ?? RULES.filter((r) => (r === 'balances_match' ? balances : r === 'unique_ids' ? entries.some((e) => e.id !== undefined) : true)));
+      if (run.has('balances_match') && !balances) throw new ToolError('Rule balances_match needs `balances`.');
+      const sums: Record<string, Record<string, Dec>> = {};
+      entries.forEach((e, i) => {
+        const cur = (sums[e.currency ?? 'default'] ??= {});
+        cur[e.account] = addDec(cur[e.account] ?? ZERO, dec(e.amount, `entries[${i}].amount`));
+      });
+      const violations: { rule: string; account?: string; currency?: string; detail: string }[] = [];
+      for (const [currency, accounts] of Object.entries(sums)) {
+        const net = Object.values(accounts).reduce(addDec, ZERO);
+        if (run.has('balanced') && cmpDec(net, ZERO) !== 0) violations.push({ rule: 'balanced', currency, detail: `Entries in ${currency} sum to ${fmtDec(net)}, not 0.` });
+        for (const [account, total] of Object.entries(accounts))
+          if (run.has('no_negative') && cmpDec(total, ZERO) < 0 && !allow_negative.includes(account))
+            violations.push({ rule: 'no_negative', account, currency, detail: `${account} ends at ${fmtDec(total)} ${currency}, below zero.` });
+      }
+      if (run.has('balances_match'))
+        balances?.forEach((b, i) => {
+          const currency = b.currency ?? 'default';
+          const entered = sums[currency]?.[b.account] ?? ZERO;
+          const reported = dec(b.amount, `balances[${i}].amount`);
+          if (cmpDec(entered, reported) !== 0)
+            violations.push({ rule: 'balances_match', account: b.account, currency, detail: `${b.account} reports ${fmtDec(reported)} ${currency} but its entries sum to ${fmtDec(entered)}.` });
+        });
+      if (run.has('unique_ids')) {
+        const seen = new Map<string, number>();
+        for (const e of entries) if (e.id !== undefined) seen.set(String(e.id), (seen.get(String(e.id)) ?? 0) + 1);
+        for (const [id, n] of seen) if (n > 1) violations.push({ rule: 'unique_ids', detail: `Entry id ${show(id)} appears ${n} times.` });
+      }
+      const totals = Object.fromEntries(Object.entries(sums).map(([c, accounts]) => [c, Object.fromEntries(Object.entries(accounts).map(([a, d]) => [a, fmtDec(d)]))]));
+      return { ok: !violations.length, violations, totals };
+    },
   }),
 ];

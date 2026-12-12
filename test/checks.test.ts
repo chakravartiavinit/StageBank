@@ -221,3 +221,63 @@ test('assert fetches a request and checks status, headers and body, with secrets
   const { text } = await stored();
   for (const secret of ['sk_test_secret', 'sk_url_secret', 'cookie_secret']) assert.ok(!text.includes(secret), `${secret} never reaches the database`);
 });
+
+const clean = [
+  { id: 'e1', account: 'external', amount: '-100.10', currency: 'USDC' },
+  { id: 'e2', account: 'wallet:ana', amount: '100.10', currency: 'USDC' },
+  { id: 'e3', account: 'wallet:ana', amount: '-30', currency: 'USDC' },
+  { id: 'e4', account: 'payouts', amount: 30, currency: 'USDC' },
+];
+const rulesOf = (out: { violations: { rule: string }[] }) => out.violations.map((v) => v.rule);
+
+test('ledger_check passes a clean ledger and returns exact totals', async (t) => {
+  const { call } = await setup(t);
+  const out = (await call('ledger_check', { entries: clean, allow_negative: ['external'], balances: [{ account: 'wallet:ana', currency: 'USDC', amount: '70.1' }] })).data;
+  assert.deepEqual(out, { ok: true, violations: [], totals: { USDC: { external: '-100.1', 'wallet:ana': '70.1', payouts: '30' } } });
+  // Amounts that floats get wrong: the sum is exactly zero.
+  const sum = (await call('ledger_check', { entries: [{ account: 'a', amount: '0.1' }, { account: 'b', amount: 0.2 }, { account: 'c', amount: '-0.3' }], allow_negative: ['c'] })).data;
+  assert.equal(sum.ok, true, JSON.stringify(sum));
+  assert.deepEqual((await call('ledger_check', { entries: [] })).data, { ok: true, violations: [], totals: {} });
+});
+
+test('ledger_check catches an unbalanced ledger, per currency', async (t) => {
+  const { call } = await setup(t);
+  const out = (
+    await call('ledger_check', { allow_negative: ['external'], entries: [...clean, { account: 'wallet:ana', amount: '0.01', currency: 'USDC' }, { account: 'x', amount: '5', currency: 'INR' }, { account: 'y', amount: '-5', currency: 'INR' }] })
+  ).data;
+  assert.equal(out.ok, false);
+  assert.deepEqual(rulesOf(out), ['balanced', 'no_negative']);
+  assert.deepEqual(out.violations[0], { rule: 'balanced', currency: 'USDC', detail: 'Entries in USDC sum to 0.01, not 0.' });
+  assert.equal(out.violations[1].account, 'y', 'INR is balanced; only y is below zero');
+});
+
+test('ledger_check catches a negative balance unless the account is allowed', async (t) => {
+  const { call } = await setup(t);
+  const out = (await call('ledger_check', { entries: clean })).data;
+  assert.deepEqual(out.violations, [{ rule: 'no_negative', account: 'external', currency: 'USDC', detail: 'external ends at -100.1 USDC, below zero.' }]);
+  assert.equal((await call('ledger_check', { entries: clean, allow_negative: ['external'] })).data.ok, true);
+  assert.equal((await call('ledger_check', { entries: clean, rules: ['balanced'] })).data.ok, true, 'a rule that is not listed does not run');
+});
+
+test('ledger_check catches a reported balance that differs from its entries', async (t) => {
+  const { call } = await setup(t);
+  const out = (await call('ledger_check', { entries: clean, allow_negative: ['external'], balances: [{ account: 'wallet:ana', currency: 'USDC', amount: '100.10' }, { account: 'payouts', currency: 'USDC', amount: 30 }, { account: 'ghost', currency: 'USDC', amount: '1' }] })).data;
+  assert.deepEqual(rulesOf(out), ['balances_match', 'balances_match']);
+  assert.match(out.violations[0].detail, /wallet:ana reports 100\.1 USDC but its entries sum to 70\.1/);
+  assert.equal(out.violations[1].account, 'ghost');
+  assert.match((await call('ledger_check', { entries: clean, rules: ['balances_match'] })).data, /needs `balances`/);
+});
+
+test('ledger_check catches an entry id that is credited twice', async (t) => {
+  const { call } = await setup(t);
+  const out = (await call('ledger_check', { allow_negative: ['external'], entries: [...clean, { id: 'e2', account: 'wallet:ana', amount: '100.10', currency: 'USDC' }, { id: 'e1', account: 'external', amount: '-100.10', currency: 'USDC' }] })).data;
+  assert.deepEqual(rulesOf(out), ['unique_ids', 'unique_ids'], 'the pair is balanced, so only the repeated ids show');
+  assert.match(out.violations[0].detail, /"e1" appears 2 times/);
+  const noIds = (await call('ledger_check', { entries: clean.map(({ id, ...e }) => e), allow_negative: ['external'] })).data;
+  assert.equal(noIds.ok, true, 'without ids the rule does not apply');
+});
+
+test('ledger_check rejects an amount that is not a decimal number', async (t) => {
+  const { call } = await setup(t);
+  assert.match((await call('ledger_check', { entries: [{ account: 'a', amount: '1e3' }] })).data, /entries\[0\]\.amount is not a decimal number/);
+});
