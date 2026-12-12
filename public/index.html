@@ -119,6 +119,7 @@ button:disabled{opacity:.6;cursor:progress}
   <nav aria-label="Main">
     <a href="#/" data-route="overview">Overview</a>
     <a href="#/runs" data-route="runs">Runs</a>
+    <a href="#/data" data-route="data">Data</a>
     <a href="#/playground" data-route="playground">Playground</a>
   </nav>
   <span id="status" role="status">Connecting…</span>
@@ -503,6 +504,52 @@ const views = {
     };
   },
 
+  async data() {
+    let items = [];
+    let kind = null;
+    const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Kind' });
+    const search = el('input', { type: 'search', placeholder: 'Filter by label, session or run', 'aria-label': 'Filter generated data' });
+    const count = el('small', { class: 'muted', 'aria-live': 'polite' });
+    const tbody = el('tbody', {}, el('tr', {}, el('td', { colspan: 5, class: 'muted' }, 'Loading…')));
+    const message = (node) => tbody.replaceChildren(el('tr', {}, el('td', { colspan: 5, class: 'muted' }, node)));
+    const render = () => {
+      const kinds = [...new Set(items.map((en) => en.kind))].sort();
+      if (kind && !kinds.includes(kind)) kind = null;
+      chips.replaceChildren(...[null, ...kinds].map((k) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(k === kind), onclick: () => { kind = k; render(); chips.querySelector('[aria-pressed=true]').focus(); } }, k ?? 'All')));
+      const q = search.value.trim().toLowerCase();
+      const shown = items.filter((en) => (!kind || en.kind === kind) && (!q || `${en.label} ${en.session_id ?? ''} ${en.run_id ?? ''}`.toLowerCase().includes(q)));
+      count.textContent = plural(shown.length, 'item');
+      if (!shown.length) return message(items.length ? 'Nothing matches the filter.' : el('span', {}, 'No generated data yet. Generate a persona in the ', el('a', { href: '#/playground' }, 'Playground'), '.'));
+      tbody.replaceChildren(...shown.map((en) => {
+        const tr = el('tr', { class: 'ev', tabindex: 0 },
+          el('td', {}, el('span', { class: 'kind' }, en.kind)),
+          el('td', {}, en.label),
+          el('td', { class: 'nowrap mono' }, en.session_id ? el('a', { href: `#/session/${en.session_id}` }, shortId(en.session_id)) : el('span', { class: 'muted' }, 'dashboard')),
+          el('td', { class: 'muted' }, en.run_id ? el('a', { href: `#/run/${en.run_id}` }, String(en.run_id)) : '–'),
+          el('td', { class: 'nowrap mono muted' }, when(en.ts)));
+        tr.onclick = (e) => { if (!e.target.closest('a')) select(tr, () => showDetail(...entityDetail(en))); };
+        tr.onkeydown = rowKeys;
+        return tr;
+      }));
+    };
+    const load = async () => {
+      try { items = await getJson('/api/entities'); render(); }
+      catch (err) { message(failed(err)); }
+    };
+    search.oninput = debounce(render, 150);
+    await load();
+    const reload = debounce(load);
+    return {
+      cls: 'two',
+      nodes: [
+        el('section', {}, el('h2', {}, 'Generated data'), el('div', { class: 'toolbar' }, chips, search, count),
+          el('div', { class: 'scroll' }, el('table', {}, thead('Kind', 'Label', 'Session', 'Run', 'Created'), tbody))),
+        detailPanel('Pick an item to see its data and the rules it follows.'),
+      ],
+      onEvent(ev) { if (ev.ok && ev.kind !== 'session') reload(); },
+    };
+  },
+
   async playground() {
     let tools;
     try { tools = await getJson('/api/tools'); } catch (err) { return { nodes: [failed(err)] }; }
@@ -560,7 +607,7 @@ let routeId = 0;
 async function route() {
   const mine = ++routeId;
   const [, name = '', arg = ''] = location.hash.match(/^#\/([\w-]*)\/?(.*)$/) ?? [];
-  const key = ['session', 'run'].includes(name) && arg ? name : ['runs', 'playground'].includes(name) ? name : 'overview';
+  const key = ['session', 'run'].includes(name) && arg ? name : ['runs', 'data', 'playground'].includes(name) ? name : 'overview';
   const nav = key === 'run' ? 'runs' : key;
   document.querySelectorAll('nav a').forEach((a) => a.dataset.route === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   const view = await views[key](decodeURIComponent(arg));
