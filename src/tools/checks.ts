@@ -99,8 +99,9 @@ export default [
     description:
       'Send `copies` identical copies of one HTTP request at the same moment and report how many succeeded. Use it to catch double-spend and duplicate-request bugs: ' +
       'two withdrawals that each pass the balance check, or a retried "create payout" with the same idempotency key that creates two payouts. ' +
-      'Set `expect` to "one_success" (default: at most one copy gets a 2xx, which an idempotent endpoint or a balance guard must do) ' +
-      'or "all_same" (every copy gets the same status and the same body, as idempotency-key replays should). Each copy times out after 30 s. ' +
+      'Set `expect` to "one_success" (default) when the copies carry no idempotency key or different keys, such as parallel withdrawals: a balance guard must let exactly one copy through and reject the rest, so zero or two or more 2xx fails. ' +
+      'Set it to "all_same" when every copy carries the same idempotency key: replays must return the same status and the same body. ' +
+      'An API that answers the first copy 200 and the replays 409 (Stripe style) fails all_same, so use one_success for it or read `statuses` yourself. Each copy times out after 30 s. ' +
       'In the stored record secret headers and secret URL query parameters are masked. ' +
       'Returns { step, ok, reason?, successes, statuses: number[], responses: [{ status, body, duration_ms } or { status: 0, error } for a copy that got no response], request }. ok is false when the expectation fails: that is the bug.',
     input: {
