@@ -5,24 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stagebank</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#f2f4f7);--mute:light-dark(#5b6470,#a2abb6);--rule:light-dark(#e3e6ea,#262b33);--panel:light-dark(#f6f7f9,#151a21);--accent:light-dark(#007a45,#2fbf71);--bad:light-dark(#c4201a,#ff6b63)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#f2f4f7);--mute:light-dark(#5b6470,#a2abb6);--rule:light-dark(#e3e6ea,#262b33);--panel:light-dark(#f6f7f9,#151a21);--accent:light-dark(#007a45,#2fbf71);--bad:light-dark(#c4201a,#ff6b63);--warn:light-dark(#8a5300,#e8a93b);
+  --accent-soft:color-mix(in srgb,var(--accent) 14%,var(--bg));--bad-soft:color-mix(in srgb,var(--bad) 13%,var(--bg));--warn-soft:color-mix(in srgb,var(--warn) 15%,var(--bg));
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--r:10px;--r-sm:6px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;padding:18px max(4vw,16px);border-bottom:1px solid var(--rule)}
-header h1{margin:0;font-size:22px;letter-spacing:-.01em}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px max(4vw,16px);border-bottom:1px solid var(--rule);background:var(--bg)}
+header h1{margin:0;font-size:19px;letter-spacing:-.01em}
 header h1 a{text-decoration:none}
-nav{display:flex;gap:14px;font-size:14px}
-nav a{color:var(--mute);text-decoration:none;font-weight:600}
-nav a[aria-current=page]{color:var(--ink)}
-#status{margin-left:auto;font-size:13px;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:2px;font-size:14px}
+nav a{color:var(--mute);text-decoration:none;font-weight:600;padding:5px 10px;border-radius:var(--r-sm)}
+nav a:hover{color:var(--ink);background:var(--panel)}
+nav a[aria-current=page]{color:var(--ink);background:var(--panel)}
+#status{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--mute)}
+#status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#status.live{color:var(--accent)}
+#status.down{color:var(--bad)}
 main{display:grid;grid-template-columns:280px minmax(0,1fr) minmax(0,420px);gap:20px;padding:20px max(4vw,16px)}
 main.two{grid-template-columns:minmax(0,1fr) minmax(0,420px)}
 section h2{font-size:15px;margin:0 0 10px}
-section+section h2{margin-top:0}
 .stack{display:grid;gap:20px;align-content:start}
-.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:var(--r);padding:14px}
 .session{display:block;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px;text-decoration:none}
 .session:last-child,.run:last-child{border-bottom:0}
 .session b{display:block}
@@ -30,28 +35,37 @@ section+section h2{margin-top:0}
 .run{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
 .run p{flex-basis:100%;margin:0;color:var(--mute)}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{text-align:left;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--rule)}
-td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{text-align:left;color:var(--mute);font-weight:600;font-size:13px;padding:6px 8px;border-bottom:1px solid var(--rule)}
+td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:baseline}
 td.sum{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){td.sum{min-width:200px}}
-td:first-child,td:nth-child(2){white-space:nowrap}
-tr.ev{cursor:pointer}tr.ev:hover,tr.sel{background:var(--panel)}
+td.nowrap,td:first-child{white-space:nowrap}
+.mono{font-family:var(--mono);font-size:12.5px}
+tr.ev{cursor:pointer}tr.ev:hover{background:var(--panel)}
+tr.sel,tr.sel:hover{background:var(--accent-soft)}
 tr.group td{font-weight:700;background:var(--panel);font-size:13px}
-.kind{font-size:12px;font-weight:700;padding:1px 7px;border-radius:4px;background:var(--rule);white-space:nowrap}
-.kind.passed{background:var(--accent);color:var(--bg)}
-.kind.failed,.kind.aborted{background:var(--bad);color:var(--bg)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);vertical-align:middle}
+.dot.bad{background:var(--bad)}
+.kind{font-size:12px;font-weight:700;padding:1px 7px;border-radius:var(--r-sm);background:var(--rule);white-space:nowrap}
+.kind.passed{background:var(--accent-soft);color:var(--accent)}
+.kind.failed,.kind.aborted{background:var(--bad-soft);color:var(--bad)}
+.kind.src{margin-left:6px;font-weight:600}
+.kind.running{background:var(--warn-soft);color:var(--warn)}
+.tag{font-size:12px;font-weight:600;padding:0 6px;border-radius:var(--r-sm);background:var(--warn-soft);color:var(--warn);margin-right:6px;white-space:nowrap}
 .invalid{color:var(--bad);font-weight:600}
-pre{margin:0;font-size:12.5px;line-height:1.5;overflow:auto;max-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}
+pre{margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.5;overflow:auto;max-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}
+.sticky{align-self:start;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
 form{display:grid;gap:8px;margin-bottom:12px}
 label{font-size:13px;color:var(--mute);display:grid;gap:3px}
 label.check{display:flex;gap:6px;align-items:center}
 select,input,textarea,button{font:inherit;padding:7px 9px;border-radius:7px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
-textarea{font-family:ui-monospace,monospace;font-size:13px;min-height:64px}
+textarea{font-family:var(--mono);font-size:13px;min-height:64px}
 button{background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
 button:disabled{opacity:.6;cursor:progress}
 .scroll{overflow-x:auto}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .desc{font-size:13px;color:var(--mute);margin:0}
-@media(max-width:1100px){main,main.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1100px){main,main.two{grid-template-columns:minmax(0,1fr)}.sticky{position:static;max-height:none}}
 </style>
 </head>
 <body>
@@ -94,7 +108,8 @@ function summary(ev) {
   if (ev.ok === 0 && out?.error) return out.error;
   if (ev.kind === 'session') return input?.name ?? 'client';
   if (!out || typeof out !== 'object') return '';
-  if (ev.name === 'persona') return `${out.name?.full}, ${out.address?.city}${out.expect === 'invalid' ? ' · invalid: ' + out.invalid_case : ''}`;
+  if (ev.name === 'persona') return `${out.name?.full}, ${out.address?.city}`;
+  if (ev.name === 'bank' && out.details) return [out.country, out.rail, out.details.vpa ?? out.details.account_number ?? out.details.iban, out.details.ifsc ?? out.details.routing_number].filter(Boolean).join(' ');
   if (ev.name === 'record_step') return `${out.step}: ${out.request?.method} ${out.request?.url} → ${out.response?.status}${out.reason ? ' · ' + out.reason : ''}`;
   if (ev.name === 'name_session') return out.name;
   if (ev.name === 'start_run') return `${out.flow}${out.scenario ? ' / ' + out.scenario : ''}`;
@@ -102,7 +117,6 @@ function summary(ev) {
   if (ev.name === 'race' || ev.name === 'assert') return `${out.step}: ${out.ok ? 'ok' : out.reason}`;
   if (ev.name === 'save_flow') return out.path;
   if (ev.name === 'ledger_check') return out.ok ? 'ledger ok' : `${out.violations?.length} violation${out.violations?.length === 1 ? '' : 's'}: ${out.violations?.[0]?.detail ?? ''}`;
-  if (out.expect === 'invalid') return `invalid: ${out.invalid_case}`;
   if (out.address && out.network) return `${out.network} ${out.address}`;
   if (out.tx_hash) return `${out.network ?? ''} tx ${out.tx_hash}`;
   if (out.value) return `${out.type ?? ''} ${out.value}`;
@@ -118,14 +132,21 @@ function showDetail(obj) {
   if (r.top > innerHeight || r.bottom < 0) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// Session ids from `stagebank run` start with "run-"; keep enough of them to tell two apart.
+const shortId = (id) => id.slice(0, id.startsWith('run-') ? 12 : 8);
+
 function eventRow(ev, withSession) {
   const text = summary(ev);
+  const out = parse(ev.output);
+  // Data generated on purpose to be invalid is a test input, not a failure, so it gets a tag instead of red text.
+  const negative = out?.expect === 'invalid' ? out.invalid_case : null;
+  const failed = ev.ok === 0;
   const tr = el('tr', { class: 'ev', tabindex: 0 },
-    el('td', {}, time(ev.ts)),
-    el('td', {}, el('span', { class: 'kind' }, ev.kind)),
-    el('td', {}, ev.name),
-    withSession && el('td', { class: 'muted' }, ev.session_id ? el('a', { href: `#/session/${ev.session_id}` }, ev.session_id.slice(0, 8)) : 'dashboard'),
-    el('td', { class: `sum ${ev.ok === 0 || text.includes('invalid') ? 'invalid' : ''}`, title: text }, text));
+    el('td', { class: 'mono muted' }, time(ev.ts)),
+    el('td', {}, el('span', { class: `dot ${failed ? 'bad' : ''}`, role: 'img', 'aria-label': failed ? 'failed' : 'ok', title: failed ? 'Failed' : 'OK' })),
+    el('td', { class: 'nowrap' }, ev.name, ev.kind !== 'tool' && el('span', { class: 'kind src' }, ev.kind)),
+    withSession && el('td', { class: 'nowrap mono' }, ev.session_id ? el('a', { href: `#/session/${ev.session_id}` }, shortId(ev.session_id)) : el('span', { class: 'muted' }, 'dashboard')),
+    el('td', { class: `sum ${failed ? 'invalid' : ''}`, title: negative ? `invalid case: ${negative} · ${text}` : text }, negative && el('span', { class: 'tag' }, `invalid case: ${negative}`), text));
   tr.onclick = tr.onkeydown = (e) => {
     if (e.type === 'keydown' && e.key !== 'Enter') return;
     document.querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel'));
@@ -135,7 +156,9 @@ function eventRow(ev, withSession) {
   return tr;
 }
 
-const detailPanel = (hint) => el('section', {}, el('h2', {}, 'Detail'), el('div', { class: 'panel' }, el('pre', { id: 'detail', class: 'muted' }, hint)));
+// The status column shows only a dot, so its heading is for screen readers.
+const thead = (...cols) => el('thead', {}, el('tr', {}, ...cols.map((h) => el('th', {}, h === 'Status' ? el('span', { class: 'vh' }, h) : h))));
+const detailPanel = (hint) => el('section', { class: 'sticky' }, el('h2', {}, 'Detail'), el('div', { class: 'panel' }, el('pre', { id: 'detail', class: 'muted' }, hint)));
 const failed = (err) => el('p', { class: 'invalid' }, `Could not load: ${err.message}`);
 
 // Views. Each returns the nodes for <main> and an optional handler for live events.
@@ -160,7 +183,7 @@ const views = {
       nodes: [
         el('section', {}, el('h2', {}, 'Sessions'), sessionsBox),
         el('section', {}, el('h2', {}, 'Live events'), el('div', { class: 'scroll' }, el('table', {},
-          el('thead', {}, el('tr', {}, ...['Time', 'Kind', 'Name', 'Session', 'Summary'].map((h) => el('th', {}, h)))), tbody))),
+          thead('Time', 'Status', 'Name', 'Session', 'Summary'), tbody))),
         detailPanel('Pick an event to see its input and output.'),
       ],
       onEvent(ev) { events.unshift(ev); events.length = Math.min(events.length, 500); render(); reloadSessions(); },
@@ -190,7 +213,7 @@ const views = {
       el('small', { class: 'muted' }, new Date(r.started_at).toLocaleTimeString()), r.summary && el('p', {}, r.summary))) : [el('span', { class: 'muted' }, 'No runs. The agent starts one with start_run.')]));
     const dataBox = el('div', { class: 'panel scroll' });
     const renderData = (list) => dataBox.replaceChildren(list.length
-      ? el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Kind'), el('th', {}, 'Label'), el('th', {}, 'Run'))),
+      ? el('table', {}, thead('Kind', 'Label', 'Run'),
           el('tbody', {}, ...list.map((en) => {
             const tr = el('tr', { class: 'ev', tabindex: 0 }, el('td', {}, el('span', { class: 'kind' }, en.kind)), el('td', {}, en.label), el('td', { class: 'muted' }, en.run_id ?? '–'));
             tr.onclick = () => showDetail(parse(en.data));
@@ -209,8 +232,9 @@ const views = {
             el('p', { class: 'desc' }, `${session.client ?? 'Unknown client'} · started ${new Date(session.started_at).toLocaleString()} · ${session.id}`)),
           el('section', {}, el('h2', {}, 'Runs'), runsBox),
           el('section', {}, el('h2', {}, 'Timeline'), el('div', { class: 'scroll' }, el('table', {},
-            el('thead', {}, el('tr', {}, ...['Time', 'Kind', 'Name', 'Summary'].map((h) => el('th', {}, h)))), tbody)))),
-        el('div', { class: 'stack' }, el('section', {}, el('h2', {}, 'Generated data'), dataBox), detailPanel('Pick an event or a generated item to see it here.')),
+            thead('Time', 'Status', 'Name', 'Summary'), tbody))),
+          el('section', {}, el('h2', {}, 'Generated data'), dataBox)),
+        detailPanel('Pick an event or a generated item to see it here.'),
       ],
       async onEvent(ev) {
         if (ev.session_id !== id) return;
@@ -289,8 +313,8 @@ addEventListener('hashchange', route);
 await route();
 
 const stream = new EventSource('/events');
-stream.onopen = () => { $('status').textContent = 'Live'; $('status').style.color = 'var(--accent)'; };
-stream.onerror = () => { $('status').textContent = 'Disconnected, retrying…'; $('status').style.color = 'var(--bad)'; };
+stream.onopen = () => { $('status').textContent = 'Live'; $('status').className = 'live'; };
+stream.onerror = () => { $('status').textContent = 'Disconnected, retrying…'; $('status').className = 'down'; };
 stream.onmessage = (m) => active?.onEvent?.(JSON.parse(m.data));
 </script>
 </body>
