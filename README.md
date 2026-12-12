@@ -74,7 +74,7 @@ All tools are also on the REST API at `POST /api/tools/<name>` (send a JSON body
 
 ## Run saved flows in CI
 
-After your agent tests a flow, ask it to save the run with `save_flow`. The flow file lists the tool calls in order. Ids and tokens that one step returns become references in later steps, such as `${create_customer.response.body.id}`. Secret headers become `${env.NAME}`, so the file holds no secrets. Add failure scenarios that override step arguments, and write each one as what a correct app does.
+After your agent tests a flow, ask it to save the run with `save_flow`. The flow file lists the tool calls in order. Ids and tokens that one step returns become references in later steps, such as `${create_customer.response.body.id}`. Masked headers and query parameters, and credential fields in bodies such as `password` or `client_secret`, become `${env.NAME}`, which CI sets. Check the file before you commit it: a secret in a URL path or an unusual field name is kept as recorded. Add failure scenarios that override step arguments, and write each one as what a correct app does.
 
 ```yaml
 flow: onboarding
@@ -107,7 +107,7 @@ npx stagebank run --seed 7 --json       # other data, machine-readable report
 npx stagebank run --var base_url=http://app:3000   # point the flow at another host
 ```
 
-It exits with 1 when a scenario fails and 2 when a flow file is invalid. Each scenario is also a run on the dashboard when you use the same data folder.
+It exits with 1 when a scenario fails, and with 2 when a flow file or an argument is invalid or no flow file is found. A scenario that skips every step fails. Each scenario is also a run on the dashboard when you use the same data folder, and env values a step uses are masked there.
 
 A GitHub Actions job:
 
