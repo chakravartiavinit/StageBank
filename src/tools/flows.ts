@@ -28,6 +28,7 @@ export default [
       'Or pass `steps` yourself: [{ id, tool, args }], where args strings may use ${vars.x}, ${env.NAME}, ${seed}, ${uuid} and ${<step id>.<path>}. ' +
       'Add failure scenarios with `scenarios`: each one may replace vars and, per step id, merge args or skip the step, for example { "under_18": { "steps": { "customer": { "args": { "invalid": "dob_under_18" } }, "create_customer": { "args": { "expect_status": 422 } } } } }. ' +
       'Write each scenario as what a correct app does, so a failing scenario means a bug. Generator steps get a fixed seed, so every CI run sends the same data. ' +
+      'A header that depends on the body, such as a webhook HMAC signature, is saved as a fixed ${env.NAME} and will not match a new body in CI; leave such steps out or keep their body fixed until Stagebank can sign webhooks. ' +
       'The file goes to <dir>/.stagebank/flows/<name>.yaml (inside the container when Stagebank runs in Docker). ' +
       'Returns { path, flow, steps, scenarios, env, yaml, command }.',
     input: {

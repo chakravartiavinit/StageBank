@@ -74,7 +74,7 @@ All tools are also on the REST API at `POST /api/tools/<name>` (send a JSON body
 
 ## Run saved flows in CI
 
-After your agent tests a flow, ask it to save the run with `save_flow`. The flow file lists the tool calls in order. Ids and tokens that one step returns become references in later steps, such as `${create_customer.response.body.id}`. Masked headers and query parameters, and credential fields in bodies such as `password` or `client_secret`, become `${env.NAME}`, which CI sets. Check the file before you commit it: a secret in a URL path or an unusual field name is kept as recorded. Add failure scenarios that override step arguments, and write each one as what a correct app does.
+After your agent tests a flow, ask it to save the run with `save_flow`. The flow file lists the tool calls in order. Ids and tokens that one step returns become references in later steps, such as `${create_customer.response.body.id}`. Masked headers and query parameters, and credential fields in bodies such as `password` or `client_secret`, become `${env.NAME}`, which CI sets. Check the file before you commit it: a secret in a URL path or an unusual field name is kept as recorded. A signature header that depends on the body, such as a webhook HMAC, cannot be replayed yet: the body changes each run. Webhook signing comes with the webhook tools. Add failure scenarios that override step arguments, and write each one as what a correct app does.
 
 ```yaml
 flow: onboarding
