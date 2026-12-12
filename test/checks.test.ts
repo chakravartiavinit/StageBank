@@ -312,3 +312,31 @@ test('ledger_check treats names like __proto__ and constructor as plain names', 
   assert.deepEqual(Object.keys(Object.prototype), []);
   assert.equal(Object.hasOwn(Object.prototype, 'constructor'), true);
 });
+
+test('assert stores no secret response header, in results or in the reason', async (t) => {
+  const { call, targetUrl, stored } = await setup(t, (_req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json', 'set-cookie': 'sid=cookie_secret', 'x-api-key': 'key_secret', 'x-request-id': 'req_9' });
+    res.end('{}');
+  });
+  const out = (
+    await call('assert', {
+      name: 'headers',
+      request: { url: `${targetUrl}/me` },
+      checks: [
+        check('', 'exists'),
+        check('headers.set-cookie', 'exists'),
+        check('headers', 'missing'),
+        check('headers.x-api-key', 'eq', 'wrong_key_secret'),
+        check('headers.set-cookie', 'eq', 'sid=guess_secret'),
+        check('headers.x-request-id', 'eq', 'req_0'),
+      ],
+    })
+  ).data;
+  assert.equal(out.ok, false);
+  assert.equal(out.results[1].actual, 'sid=cookie_secret', 'the caller gets the real value');
+  assert.match(out.reason, /key_secret/, 'and the real reason');
+  const { text, events } = await stored();
+  for (const secret of ['cookie_secret', 'key_secret', 'guess_secret']) assert.ok(!text.includes(secret), `${secret} never reaches the database`);
+  assert.ok(text.includes('req_9') && text.includes('req_0'), 'harmless headers stay');
+  assert.equal(events[0].ok, 0);
+});

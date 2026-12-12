@@ -4,7 +4,7 @@ import { defineTool, ToolError } from './tool.ts';
 import { hostUrl } from '../net.ts';
 import { addDec, cmpDec, fmtDec, parseDec, type Dec } from '../decimal.ts';
 import { lookup } from '../path.ts';
-import { maskStep, requestSchema, sendRequest } from '../http.ts';
+import { maskHeaders, maskStep, requestSchema, sendRequest } from '../http.ts';
 
 // Equal as exact decimals when both sides are numbers ("10.10" eq 10.1), otherwise deeply equal. A string with a leading zero ("02134") stays text.
 function same(a: unknown, b: unknown): boolean {
@@ -46,7 +46,30 @@ function evaluate({ op, expected }: Check, { found, value }: { found: boolean; v
 }
 
 const show = (v: unknown) => JSON.stringify(v) ?? 'undefined';
-const maskIfRequest = (o: any) => (o.request ? maskStep(o) : o);
+
+type Result = { path: string; op: string; expected: unknown; actual: unknown; ok: boolean };
+// An actual value of undefined means the path was not found: JSON has no undefined.
+const why = (r: Result) => `${r.path || '(whole value)'} ${r.op} ${r.expected === undefined ? '' : `${show(r.expected)} `}failed: ${r.actual === undefined ? 'path not found' : `actual ${show(r.actual)}`}`;
+const summarize = (results: Result[]) => {
+  const failed = results.filter((r) => !r.ok);
+  return failed.length ? `${failed.length} of ${results.length} checks failed. ${failed.slice(0, 3).map(why).join('; ')}` : undefined;
+};
+
+// A fetched response is checked as { status, headers, body }. Masks secret response headers in whatever a path read from `headers`.
+function maskAt(path: string, v: any) {
+  const [first, second, ...rest] = path.match(/[^.[\]]+/g) ?? [];
+  if (first === undefined) return v?.headers ? { ...v, headers: maskHeaders(v.headers) } : v;
+  if (first !== 'headers' || v === undefined) return v;
+  if (second === undefined) return maskHeaders(v);
+  return rest.length ? v : maskHeaders({ [second]: v })[second];
+}
+// The stored copy of a fetched-response assert: masked request, and masked actual and expected values.
+const maskAssert = (o: any) => {
+  if (!o.request) return o;
+  const results = o.results.map((r: Result) => ({ ...r, expected: maskAt(r.path, r.expected), actual: maskAt(r.path, r.actual) }));
+  return { ...maskStep(o), results, ...(o.reason ? { reason: summarize(results) } : {}) };
+};
+const maskAssertInput = (a: any) => (a.request ? { ...maskStep(a), checks: a.checks.map((c: Result) => ({ ...c, expected: maskAt(c.path, c.expected) })) } : a);
 
 const amount = z.union([z.string(), z.number()]).describe('Decimal string or number, such as "10.50".');
 const RULES = ['balanced', 'no_negative', 'balances_match', 'unique_ids'] as const;
@@ -134,20 +157,19 @@ export default [
       const subject = res ? { status: res.status, headers: res.headers, body: res.body } : value;
       const results = checks.map((c) => {
         const found = lookup(subject, c.path);
-        return { path: c.path, op: c.op, expected: c.expected, actual: found.value, ok: evaluate(c, found), found: found.found };
+        return { path: c.path, op: c.op, expected: c.expected, actual: found.value, ok: evaluate(c, found) };
       });
-      const failed = results.filter((r) => !r.ok);
-      const why = (r: (typeof results)[number]) => `${r.path || '(whole value)'} ${r.op} ${r.expected === undefined ? '' : `${show(r.expected)} `}failed: ${r.found ? `actual ${show(r.actual)}` : 'path not found'}`;
+      const reason = summarize(results);
       return {
         step: name,
-        ok: !failed.length,
-        ...(failed.length ? { reason: `${failed.length} of ${results.length} checks failed. ${failed.slice(0, 3).map(why).join('; ')}` } : {}),
-        results: results.map(({ found, ...r }) => r),
+        ok: !reason,
+        ...(reason ? { reason } : {}),
+        results,
         ...(sent ? { ...(sent.note ? { note: sent.note } : {}), request: { method: sent.req.method, url: sent.url, headers: sent.req.headers ?? {}, body: sent.req.body } } : {}),
       };
     },
-    redact: maskIfRequest,
-    redactOutput: maskIfRequest,
+    redact: maskAssertInput,
+    redactOutput: maskAssert,
   }),
   defineTool({
     name: 'ledger_check',
