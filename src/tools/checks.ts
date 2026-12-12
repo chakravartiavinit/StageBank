@@ -169,23 +169,26 @@ export default [
     run({ entries, balances, allow_negative = [], rules }) {
       const run = new Set(rules ?? RULES.filter((r) => (r === 'balances_match' ? balances : r === 'unique_ids' ? entries.some((e) => e.id !== undefined) : true)));
       if (run.has('balances_match') && !balances) throw new ToolError('Rule balances_match needs `balances`.');
-      const sums: Record<string, Record<string, Dec>> = {};
+      // Maps, because currency and account names come from the app under test: "__proto__" must be a name, not a prototype.
+      const sums = new Map<string, Map<string, Dec>>();
       entries.forEach((e, i) => {
-        const cur = (sums[e.currency ?? 'default'] ??= {});
-        cur[e.account] = addDec(cur[e.account] ?? ZERO, dec(e.amount, `entries[${i}].amount`));
+        const currency = e.currency ?? 'default';
+        const accounts = sums.get(currency) ?? new Map<string, Dec>();
+        accounts.set(e.account, addDec(accounts.get(e.account) ?? ZERO, dec(e.amount, `entries[${i}].amount`)));
+        sums.set(currency, accounts);
       });
       const violations: { rule: string; account?: string; currency?: string; detail: string }[] = [];
-      for (const [currency, accounts] of Object.entries(sums)) {
-        const net = Object.values(accounts).reduce(addDec, ZERO);
+      for (const [currency, accounts] of sums) {
+        const net = [...accounts.values()].reduce(addDec, ZERO);
         if (run.has('balanced') && cmpDec(net, ZERO) !== 0) violations.push({ rule: 'balanced', currency, detail: `Entries in ${currency} sum to ${fmtDec(net)}, not 0.` });
-        for (const [account, total] of Object.entries(accounts))
+        for (const [account, total] of accounts)
           if (run.has('no_negative') && cmpDec(total, ZERO) < 0 && !allow_negative.includes(account))
             violations.push({ rule: 'no_negative', account, currency, detail: `${account} ends at ${fmtDec(total)} ${currency}, below zero.` });
       }
       if (run.has('balances_match'))
         balances?.forEach((b, i) => {
           const currency = b.currency ?? 'default';
-          const entered = sums[currency]?.[b.account] ?? ZERO;
+          const entered = sums.get(currency)?.get(b.account) ?? ZERO;
           const reported = dec(b.amount, `balances[${i}].amount`);
           if (cmpDec(entered, reported) !== 0)
             violations.push({ rule: 'balances_match', account: b.account, currency, detail: `${b.account} reports ${fmtDec(reported)} ${currency} but its entries sum to ${fmtDec(entered)}.` });
@@ -195,7 +198,7 @@ export default [
         for (const e of entries) if (e.id !== undefined) seen.set(String(e.id), (seen.get(String(e.id)) ?? 0) + 1);
         for (const [id, n] of seen) if (n > 1) violations.push({ rule: 'unique_ids', detail: `Entry id ${show(id)} appears ${n} times.` });
       }
-      const totals = Object.fromEntries(Object.entries(sums).map(([c, accounts]) => [c, Object.fromEntries(Object.entries(accounts).map(([a, d]) => [a, fmtDec(d)]))]));
+      const totals = Object.fromEntries([...sums].map(([c, accounts]) => [c, Object.fromEntries([...accounts].map(([a, d]) => [a, fmtDec(d)]))]));
       return { ok: !violations.length, violations, totals };
     },
   }),

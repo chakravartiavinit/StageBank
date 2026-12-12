@@ -287,3 +287,27 @@ test('assert paths do not reach inherited properties', async (t) => {
   assert.ok(await passes(call, { a: {} }, 'a.constructor', 'missing'));
   assert.ok(await passes(call, { a: {} }, '__proto__', 'missing'));
 });
+
+test('ledger_check treats names like __proto__ and constructor as plain names', async (t) => {
+  const { call } = await setup(t);
+  const out = (
+    await call('ledger_check', {
+      entries: [
+        { account: '__proto__', amount: '-5', currency: '__proto__' },
+        { account: 'constructor', amount: '5', currency: '__proto__' },
+        { account: 'toString', amount: '2', currency: 'constructor' },
+        { account: 'hasOwnProperty', amount: '-2', currency: 'constructor' },
+      ],
+      allow_negative: ['__proto__', 'hasOwnProperty'],
+      balances: [{ account: 'constructor', currency: '__proto__', amount: '5' }, { account: 'toString', currency: 'constructor', amount: '3' }],
+    })
+  ).data;
+  assert.deepEqual(rulesOf(out), ['balances_match']);
+  assert.equal(out.violations[0].account, 'toString');
+  assert.equal(Object.hasOwn(out.totals, '__proto__'), true);
+  assert.deepEqual(Object.entries(out.totals.constructor), [['toString', '2'], ['hasOwnProperty', '-2']]);
+  assert.equal(Object.hasOwn(out.totals.__proto__, 'constructor'), true);
+  assert.equal(({} as Record<string, unknown>).constructor, Object, 'Object.prototype is untouched');
+  assert.deepEqual(Object.keys(Object.prototype), []);
+  assert.equal(Object.hasOwn(Object.prototype, 'constructor'), true);
+});
