@@ -111,7 +111,9 @@ test('race rejects bad input and unreachable apps', async (t) => {
   const { call, targetUrl } = await setup(t);
   assert.equal((await call('race', { name: 'x', copies: 1, request: { url: targetUrl } })).isError, true);
   assert.equal((await call('race', { name: 'x', copies: 21, request: { url: targetUrl } })).isError, true);
-  assert.match((await call('race', { name: 'x', request: { url: 'http://127.0.0.1:1/' } })).data, /Request to .* failed/);
+  const down = (await call('race', { name: 'x', request: { url: 'http://127.0.0.1:1/' } })).data;
+  assert.deepEqual(down.statuses, [0, 0], 'copies that got no response are status 0');
+  assert.match(down.responses[0].error, /Request to .* failed/);
 });
 
 test('race stores masked secrets, and the caller still gets the real request', async (t) => {
@@ -371,4 +373,25 @@ test('assert keeps big numbers in a fetched body exact', async (t) => {
   assert.equal((await run('body.count', 'eq', 3)).ok, true);
   const out = await run('body.wei', 'eq', 1);
   assert.equal(out.results[0].actual, '1000000000000000001');
+});
+
+test('race counts a copy that got no response as status 0 and judges by the others', async (t) => {
+  let n = 0;
+  const { call, targetUrl } = await setup(t, (req, res) => {
+    if (n++ === 0) req.socket.destroy();
+    else json(res, 200, { ok: true });
+  });
+  const out = (await call('race', { name: 'one dropped', request: { url: targetUrl } })).data;
+  assert.deepEqual([...out.statuses].sort(), [0, 200]);
+  assert.equal(out.successes, 1);
+  assert.equal(out.ok, true);
+  const dropped = out.responses.find((r: { status: number }) => r.status === 0);
+  assert.match(dropped.error, /Request to .* failed/);
+  assert.equal(dropped.body, undefined);
+  assert.equal(out.responses.find((r: { status: number }) => r.status === 200).body.ok, true);
+  // all_same compares only the copies that answered; a second answer that differs still fails it.
+  n = 0;
+  const same = (await call('race', { name: 'replay', expect: 'all_same', copies: 3, request: { url: targetUrl } })).data;
+  assert.deepEqual([...same.statuses].sort(), [0, 200, 200]);
+  assert.equal(same.ok, true);
 });

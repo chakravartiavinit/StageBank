@@ -102,7 +102,7 @@ export default [
       'Set `expect` to "one_success" (default: at most one copy gets a 2xx, which an idempotent endpoint or a balance guard must do) ' +
       'or "all_same" (every copy gets the same status and the same body, as idempotency-key replays should). Each copy times out after 30 s. ' +
       'In the stored record secret headers and secret URL query parameters are masked. ' +
-      'Returns { step, ok, reason?, successes, statuses: number[], responses: [{ status, body, duration_ms }], request }. ok is false when the expectation fails: that is the bug.',
+      'Returns { step, ok, reason?, successes, statuses: number[], responses: [{ status, body, duration_ms } or { status: 0, error } for a copy that got no response], request }. ok is false when the expectation fails: that is the bug.',
     input: {
       name: z.string().min(1).describe('Step name, such as "two withdrawals of 8 USDC".'),
       request: requestSchema,
@@ -111,13 +111,18 @@ export default [
     },
     async run({ name, request: req, copies, expect }) {
       const { url, note } = hostUrl(req.url);
-      // All copies start in the same tick; none waits for another.
-      const responses = await Promise.all(Array.from({ length: copies }, () => sendRequest(req, url)));
+      // All copies start in the same tick; none waits for another. A copy that fails (connection reset, timeout) is status 0 and does not stop the others.
+      const settled = await Promise.allSettled(Array.from({ length: copies }, () => sendRequest(req, url)));
+      const responses: { status: number; body?: unknown; duration_ms?: number; error?: string }[] = settled.map((s) =>
+        s.status === 'fulfilled' ? { status: s.value.status, body: s.value.body, duration_ms: s.value.duration_ms } : { status: 0, error: (s.reason as Error).message },
+      );
       const statuses = responses.map((r) => r.status);
       const successes = statuses.filter((s) => s >= 200 && s < 300).length;
+      const got = responses.filter((r) => r.status !== 0);
       let reason: string | undefined;
       if (expect === 'one_success' && successes > 1) reason = `${successes} of ${copies} copies succeeded (statuses ${statuses.join(', ')}); expected at most one.`;
-      if (expect === 'all_same' && !responses.every((r) => r.status === responses[0].status && isDeepStrictEqual(r.body, responses[0].body)))
+      if (expect === 'all_same' && !got.length) reason = 'No copy got a response.';
+      else if (expect === 'all_same' && !got.every((r) => r.status === got[0].status && isDeepStrictEqual(r.body, got[0].body)))
         reason = `The copies got different responses (statuses ${statuses.join(', ')}); expected all the same.`;
       return {
         step: name,
@@ -125,7 +130,7 @@ export default [
         ...(reason ? { reason } : {}),
         successes,
         statuses,
-        responses: responses.map((r) => ({ status: r.status, body: r.body, duration_ms: r.duration_ms })),
+        responses,
         ...(note ? { note } : {}),
         request: { method: req.method, url, headers: req.headers ?? {}, body: req.body },
       };
