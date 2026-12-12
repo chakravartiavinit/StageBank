@@ -340,3 +340,16 @@ test('assert stores no secret response header, in results or in the reason', asy
   assert.ok(text.includes('req_9') && text.includes('req_0'), 'harmless headers stay');
   assert.equal(events[0].ok, 0);
 });
+
+test('assert stops a catastrophic regex and fails that check', async (t) => {
+  const { call } = await setup(t);
+  const started = performance.now();
+  const out = (await call('assert', { name: 'redos', value: { s: 'a'.repeat(40) + '!', n: 'ok' }, checks: [check('s', 'matches', '^(a+)+$'), check('n', 'matches', '^ok$')] })).data;
+  assert.ok(performance.now() - started < 5000, 'the server did not hang');
+  assert.equal(out.ok, false);
+  assert.deepEqual(out.results.map((r: { ok: boolean }) => r.ok), [false, true], 'the other checks still run');
+  assert.match(out.results[0].error, /took longer than 100 ms/);
+  assert.match(out.reason, /s matches .* failed: regular expression took longer than 100 ms/);
+  assert.match((await call('assert', { name: 'x', value: {}, checks: [check('a', 'matches', 'a'.repeat(501))] })).data, /longer than 500 characters/);
+  assert.ok(await passes(call, { s: 'a'.repeat(500) }, 's', 'matches', 'a'.repeat(500)), 'a pattern of exactly 500 characters is fine');
+});

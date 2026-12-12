@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { runInNewContext } from 'node:vm';
 import { z } from 'zod';
 import { defineTool, ToolError } from './tool.ts';
 import { hostUrl } from '../net.ts';
@@ -12,6 +13,17 @@ function same(a: unknown, b: unknown): boolean {
   const y = parseDec(b);
   const text = [a, b].some((v) => typeof v === 'string' && /^-?0\d/.test(v));
   return x && y && !text ? cmpDec(x, y) === 0 : isDeepStrictEqual(a, b);
+}
+
+const MAX_PATTERN = 500;
+class SlowRegex extends Error {}
+// The pattern comes from the agent and the text from the app, so a catastrophic pattern must not freeze the server: stop it after 100 ms.
+function regexTest(re: RegExp, text: string) {
+  try {
+    return runInNewContext('re.test(text)', { re, text }, { timeout: 100 }) as boolean;
+  } catch {
+    throw new SlowRegex('regular expression took longer than 100 ms (catastrophic backtracking?)');
+  }
 }
 
 const OPS = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'exists', 'missing', 'contains', 'matches', 'length'] as const;
@@ -39,7 +51,7 @@ function evaluate({ op, expected }: Check, { found, value }: { found: boolean; v
     case 'contains':
       return typeof value === 'string' ? typeof expected === 'string' && value.includes(expected) : Array.isArray(value) && value.some((v) => same(v, expected));
     case 'matches':
-      return (typeof value === 'string' || typeof value === 'number') && new RegExp(String(expected)).test(String(value));
+      return (typeof value === 'string' || typeof value === 'number') && regexTest(new RegExp(String(expected)), String(value));
     case 'length':
       return (typeof value === 'string' || Array.isArray(value)) && value.length === expected;
   }
@@ -47,9 +59,9 @@ function evaluate({ op, expected }: Check, { found, value }: { found: boolean; v
 
 const show = (v: unknown) => JSON.stringify(v) ?? 'undefined';
 
-type Result = { path: string; op: string; expected: unknown; actual: unknown; ok: boolean };
+type Result = { path: string; op: string; expected: unknown; actual: unknown; ok: boolean; error?: string };
 // An actual value of undefined means the path was not found: JSON has no undefined.
-const why = (r: Result) => `${r.path || '(whole value)'} ${r.op} ${r.expected === undefined ? '' : `${show(r.expected)} `}failed: ${r.actual === undefined ? 'path not found' : `actual ${show(r.actual)}`}`;
+const why = (r: Result) => `${r.path || '(whole value)'} ${r.op} ${r.expected === undefined ? '' : `${show(r.expected)} `}failed: ${r.error ?? (r.actual === undefined ? 'path not found' : `actual ${show(r.actual)}`)}`;
 const summarize = (results: Result[]) => {
   const failed = results.filter((r) => !r.ok);
   return failed.length ? `${failed.length} of ${results.length} checks failed. ${failed.slice(0, 3).map(why).join('; ')}` : undefined;
@@ -128,10 +140,10 @@ export default [
       'Check the final state of the app under test, such as "the balance is 2 USDC and there is one payout". Give the data as `value` (any JSON you already have) ' +
       'or as `request` (Stagebank sends it, and the subject becomes { status, headers, body }; header names are lower case). ' +
       '`checks` is a list of { path, op, expected }. `path` is a dot and bracket path into the subject, such as "body.balance.usdc" or "body.items[0].id"; an empty path is the whole subject. ' +
-      'Ops: eq, ne, gt, gte, lt, lte, exists, missing, contains (substring or array element), matches (regex string in `expected`), length (of an array or string, equals `expected`). ' +
+      'Ops: eq, ne, gt, gte, lt, lte, exists, missing, contains (substring or array element), matches (regex string in `expected`, up to 500 characters, stopped after 100 ms), length (of an array or string, equals `expected`). ' +
       'Numbers and decimal strings are compared exactly, with no floating point: "10.10" eq 10.1 is true and "0.30" eq "0.3" is true. A string with a leading zero, such as "02134", is compared as text. ' +
       'The call is failed (ok false) when any check fails; `reason` names the first failures. In the stored record secret headers and secret URL query parameters of `request` are masked. ' +
-      'Returns { step, ok, reason?, results: [{ path, op, expected, actual, ok }] }, plus `request` when you passed one.',
+      'Returns { step, ok, reason?, results: [{ path, op, expected, actual, ok, error? }] }, plus `request` when you passed one.',
     input: {
       name: z.string().min(1).describe('Step name, such as "final balance".'),
       value: z.unknown().optional().describe('JSON to check. Pass this or `request`.'),
@@ -145,6 +157,7 @@ export default [
       for (const c of checks) {
         if (c.op !== 'exists' && c.op !== 'missing' && c.expected === undefined) throw new ToolError(`Check "${c.path}" ${c.op} needs \`expected\`.`);
         if (c.op === 'matches') {
+          if (String(c.expected).length > MAX_PATTERN) throw new ToolError(`Check "${c.path}" matches: the pattern is longer than ${MAX_PATTERN} characters.`);
           try {
             new RegExp(String(c.expected));
           } catch {
@@ -157,7 +170,13 @@ export default [
       const subject = res ? { status: res.status, headers: res.headers, body: res.body } : value;
       const results = checks.map((c) => {
         const found = lookup(subject, c.path);
-        return { path: c.path, op: c.op, expected: c.expected, actual: found.value, ok: evaluate(c, found) };
+        const base = { path: c.path, op: c.op, expected: c.expected, actual: found.value };
+        try {
+          return { ...base, ok: evaluate(c, found) };
+        } catch (err) {
+          if (err instanceof SlowRegex) return { ...base, ok: false, error: err.message };
+          throw err;
+        }
       });
       const reason = summarize(results);
       return {
