@@ -1,5 +1,10 @@
 #!/usr/bin/env node
-import { startServer, version } from './server.ts';
+import { parseArgs } from 'node:util';
+import { openDb } from './db.ts';
+import { findFlowFiles, FlowFileError, loadFlow } from './flowfile.ts';
+import { createInvoker, toolsByName } from './invoke.ts';
+import { runFlow, type ScenarioResult } from './runner.ts';
+import { defaultDataDir, startServer, version } from './server.ts';
 import { serveStdio } from './stdio.ts';
 
 const USAGE = `Stagebank ${version}: LocalStack for stablecoin neobanks
@@ -8,6 +13,10 @@ Usage:
   stagebank up      Start the server: dashboard, REST API and MCP over HTTP at /mcp
   stagebank mcp     Serve MCP over stdio, for clients without HTTP support.
                     Uses the running server, or starts one in the same process.
+  stagebank run [paths...] [--scenario name]... [--seed n] [--json]
+                    Run saved flows without an agent, for CI. Paths are flow
+                    files or folders (default .stagebank/flows). Exits 1 when
+                    a scenario fails, 2 when a flow file is invalid.
 
 Environment:
   PORT                     Port (default 4810)
@@ -20,6 +29,8 @@ const [command = 'up'] = process.argv.slice(2);
 
 if (command === 'mcp') {
   await serveStdio();
+} else if (command === 'run') {
+  process.exitCode = await runCommand(process.argv.slice(3));
 } else if (command === 'up') {
   const app = await startServer();
   console.log(`Stagebank is running
@@ -39,4 +50,68 @@ Connect Claude Code:
 } else {
   console.error(USAGE);
   process.exit(command === 'help' || command === '--help' ? 0 : 1);
+}
+
+async function runCommand(argv: string[]): Promise<number> {
+  let opts;
+  try {
+    opts = parseArgs({ args: argv, allowPositionals: true, options: { scenario: { type: 'string', multiple: true }, seed: { type: 'string' }, json: { type: 'boolean' } } });
+  } catch (err) {
+    console.error(`${(err as Error).message}\n\n${USAGE}`);
+    return 2;
+  }
+  const { positionals, values } = opts;
+  const seed = values.seed === undefined ? undefined : Number(values.seed);
+  if (seed !== undefined && !(Number.isInteger(seed) && seed >= 0)) {
+    console.error(`--seed must be a whole number, got ${values.seed}`);
+    return 2;
+  }
+  let flows;
+  try {
+    flows = findFlowFiles(positionals.length ? positionals : ['.stagebank/flows']).map((f) => loadFlow(f, toolsByName));
+  } catch (err) {
+    if (!(err instanceof FlowFileError)) throw err;
+    console.error(err.message);
+    return 2;
+  }
+  if (!flows.length) {
+    console.error('No flow files found.');
+    return 2;
+  }
+  const scenarios = values.scenario?.flatMap((s) => s.split(',')).filter(Boolean);
+  const dataDir = defaultDataDir();
+  const db = openDb(dataDir);
+  const invoke = createInvoker({ db, dataDir, record: db.record });
+  const results: ScenarioResult[] = [];
+  try {
+    for (const flow of flows) {
+      // With --scenario, a flow that has none of the named scenarios is skipped instead of failing.
+      const wanted = scenarios?.filter((s) => s in flow.scenarios);
+      if (scenarios && !wanted?.length) continue;
+      const done = await runFlow(flow, { db, invoke, scenarios: wanted, seed });
+      results.push(...done);
+      if (!values.json) printFlow(flow.flow, done);
+    }
+  } catch (err) {
+    console.error((err as Error).message);
+    return 2;
+  } finally {
+    db.close();
+  }
+  if (scenarios && !results.length) {
+    console.error(`No flow has a scenario named ${scenarios.join(', ')}.`);
+    return 2;
+  }
+  const failed = results.filter((r) => !r.ok).length;
+  if (values.json) console.log(JSON.stringify({ passed: results.length - failed, failed, results }, null, 2));
+  else console.log(`\n${results.length} scenario${results.length === 1 ? '' : 's'}: ${results.length - failed} passed, ${failed} failed`);
+  return failed ? 1 : 0;
+}
+
+function printFlow(flow: string, results: ScenarioResult[]) {
+  console.log(flow);
+  for (const r of results) {
+    const ms = r.steps.reduce((n, s) => n + s.ms, 0);
+    console.log(r.ok ? `  PASS ${r.scenario} (${r.steps.length} steps, ${ms} ms)` : `  FAIL ${r.scenario} at ${r.failure!.step}: ${r.failure!.reason}`);
+  }
 }
