@@ -34,3 +34,33 @@ jobs:
         run: |
           docker run -d --name sb -p 127.0.0.1:4810:4810 stagebank
           timeout 60 bash -c 'until curl -sf http://localhost:4810/health; do sleep 1; done'
+
+  # Phase 2 "done when": a saved flow runs in GitHub Actions without an agent.
+  saved-flow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start the demo app
+        run: |
+          node examples/demo-neobank/server.ts &
+          timeout 30 bash -c 'until curl -sf http://localhost:4900/openapi.yaml > /dev/null; do sleep 1; done'
+      - name: Happy path passes
+        run: node src/cli.ts run examples/demo-neobank/.stagebank/flows --scenario happy
+      - name: Bug scenarios fail, as the demo app is buggy on purpose
+        run: |
+          set +e
+          node src/cli.ts run examples/demo-neobank/.stagebank/flows --scenario minor_rejected,bad_pan_rejected,unsigned_webhook_rejected --json > report.json
+          code=$?
+          set -e
+          test "$code" = 1
+          node -e "
+            const r = require('./report.json');
+            const got = r.results.map((x) => x.scenario + ' at ' + (x.failure && x.failure.step)).join(', ');
+            const want = 'minor_rejected at create_customer, bad_pan_rejected at kyc, unsigned_webhook_rejected at unsigned_webhook';
+            if (r.passed !== 0 || got !== want) { console.error('expected ' + want + ', got ' + got); process.exit(1); }
+          "

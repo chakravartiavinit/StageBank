@@ -178,8 +178,8 @@ Every tool call records itself. The agent does not have to remember to log anyth
 | Phase | Ships | Done when |
 |---|---|---|
 | **0. Skeleton** (done) | Server with `/health`, `/mcp`, `/api` and `/events`; `persona` tool for India; SQLite recorder; dashboard with live events; Dockerfile; smoke tests | An agent connects, calls `persona`, and the event appears live on the dashboard, in Docker and from source |
-| **1. Agent can run a flow** (in progress) | `describe_flow`, `map_fields`; personas, KYC IDs and bank details for India and the US; `wallet_create`, `fund`, `wait_for_deposit`; runs | An agent tests a basic pay-in end to end and the session page shows all of it |
-| **2. Events and safety** | Partner webhook packs with signing and faults; `race` and `assert`; `save_flow` and CI runs; npm publish; Compose example | A saved flow passes in GitHub Actions |
+| **1. Agent can run a flow** (done) | `describe_flow`, `map_fields`; personas, KYC IDs and bank details for India and the US; `wallet_create`, `fund`, `wait_for_deposit`; runs | An agent tests a basic pay-in end to end and the session page shows all of it |
+| **2. Events and safety** (in progress: checks, saved flows and CI first; partner webhook packs last) | Partner webhook packs with signing and faults; `race` and `assert`; `save_flow` and CI runs; npm publish; Compose example | A saved flow passes in GitHub Actions |
 | **3. More countries and codes** | EU, UK, Brazil and Mexico rails; return and decline code lifecycles; banking calendars; currency edge cases; KYB data; sanctions test sets | Each pack shows up on the Sources page with its links |
 | **4. Back office and cards** | ISO 20022, NACHA and MT940 files; card authorization simulator; ledger and reconciliation checks; production-copy anonymiser | Card and back-office teams can run flows without custom tooling |
 

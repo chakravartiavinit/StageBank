@@ -15,7 +15,7 @@ Tell your agent *"Test my INR pay-in flow with Stagebank. Cover the happy path a
 
 Stagebank runs only on your machine and sends no telemetry.
 
-> **Status: phase 1, early.** Webhook packs, `race` and `assert` come next. See the [plan](docs/PLAN.md).
+> **Status: phase 2, early.** Checks, saved flows and CI runs work. Partner webhook packs come next. See the [plan](docs/PLAN.md).
 
 ## Quick start
 
@@ -31,6 +31,8 @@ Or with Docker:
 docker run -d --name stagebank -p 127.0.0.1:4810:4810 -v stagebank-data:/data \
   --add-host=host.docker.internal:host-gateway ghcr.io/chakravartiavinit/stagebank
 ```
+
+Or with Docker Compose, next to your app: see [`examples/compose`](examples/compose/docker-compose.yml). It runs Stagebank beside the demo app, and a `flows` service runs the saved flows once.
 
 Then connect your agent and open the dashboard at http://localhost:4810.
 
