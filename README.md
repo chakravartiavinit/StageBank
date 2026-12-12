@@ -44,6 +44,17 @@ Then connect your agent and open the dashboard at http://localhost:4810.
 
 `stagebank mcp` uses the running server, or starts one in the same process, so the dashboard works in every setup.
 
+The dashboard has four pages:
+
+| Page | Shows |
+|---|---|
+| Overview | Run totals, recent sessions and live events. Filter events by text or show failures only |
+| Runs | Every run with its result, session, duration and summary. Each run has a page with its steps and generated data |
+| Data | All generated personas, KYC IDs, bank details and wallets, with the rules and source links each one follows |
+| Playground | Run any tool by hand. The call is recorded like any other |
+
+Click an event to see it in the detail pane: the request and response of an API step, the reason a check failed, and the source of each rule.
+
 ## Try it on a buggy demo app
 
 [`examples/demo-neobank`](examples/demo-neobank) is a small pay-in API with five planted bugs: a duplicate webhook that credits twice, an unsigned webhook that is accepted, an underpaid pay-in credited in full, a minor onboarded and a bad PAN accepted. Run it next to Stagebank and ask your agent to find them.
