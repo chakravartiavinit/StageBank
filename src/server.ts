@@ -110,16 +110,25 @@ export async function startServer({
       const path = url.pathname;
       const body = req.method === 'POST' ? await readJson(req) : undefined;
       const param = (name: string) => url.searchParams.get(name);
+      const limit = (fallback: number) => Math.min(Math.max(Math.trunc(Number(param('limit'))) || fallback, 1), 1000);
 
       if (path === '/mcp') return await handleMcp(req, res, body);
       if (req.method === 'GET' && path === '/health') return sendJson(res, 200, { ok: true, version });
       if (req.method === 'GET' && path === '/api/tools') return sendJson(res, 200, toolList);
       if (req.method === 'GET' && path === '/api/events') {
         const run = param('run');
-        const limit = Math.min(Math.max(Math.trunc(Number(param('limit'))) || 200, 1), 1000);
-        return sendJson(res, 200, db.events({ sessionId: param('session'), runId: run ? Number(run) || null : null, limit }));
+        return sendJson(res, 200, db.events({ sessionId: param('session'), runId: run ? Number(run) || null : null, limit: limit(200) }));
       }
       if (req.method === 'GET' && path === '/api/sessions') return sendJson(res, 200, db.sessions());
+      if (req.method === 'GET' && path === '/api/runs') return sendJson(res, 200, db.recentRuns(limit(200)));
+      if (req.method === 'GET' && path === '/api/entities') return sendJson(res, 200, db.recentEntities(limit(500)));
+      const runMatch = req.method === 'GET' && path.match(/^\/api\/runs\/(\d+)$/);
+      if (runMatch) {
+        const run = db.run(Number(runMatch[1]));
+        if (!run) return sendJson(res, 404, { error: `Unknown run ${runMatch[1]}` });
+        const entities = run.session_id ? (db.entities(run.session_id) as { run_id: number | null }[]).filter((e) => e.run_id === run.id) : [];
+        return sendJson(res, 200, { run, session: run.session_id ? db.session(run.session_id) : null, entities, events: db.events({ runId: run.id, limit: 1000 }) });
+      }
       const sessionMatch = req.method === 'GET' && path.match(/^\/api\/sessions\/([\w-]+)$/);
       if (sessionMatch) {
         const id = sessionMatch[1];

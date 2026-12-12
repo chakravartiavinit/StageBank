@@ -94,9 +94,15 @@ export function openDb(dir: string) {
     ),
     entities: db.prepare('SELECT * FROM entities WHERE session_id = ? ORDER BY id'),
     sessions: db.prepare(`
-      SELECT s.id, s.client, s.name, s.started_at, count(e.id) AS events
-      FROM sessions s LEFT JOIN events e ON e.session_id = s.id
-      GROUP BY s.id ORDER BY s.started_at DESC LIMIT 100`),
+      SELECT s.id, s.client, s.name, s.started_at,
+        (SELECT count(*) FROM events e WHERE e.session_id = s.id) AS events,
+        (SELECT count(*) FROM runs r WHERE r.session_id = s.id AND r.status = 'passed') AS passed,
+        (SELECT count(*) FROM runs r WHERE r.session_id = s.id AND r.status = 'failed') AS failed
+      FROM sessions s ORDER BY s.started_at DESC LIMIT 100`),
+    recentEntities: db.prepare('SELECT * FROM entities ORDER BY id DESC LIMIT ?'),
+    recentRuns: db.prepare(`
+      SELECT r.*, s.name AS session_name, s.client AS session_client
+      FROM runs r LEFT JOIN sessions s ON s.id = r.session_id ORDER BY r.id DESC LIMIT ?`),
     session: db.prepare('SELECT * FROM sessions WHERE id = ?'),
     insertRun: db.prepare('INSERT INTO runs (session_id, flow, scenario, started_at) VALUES (?, ?, ?, ?) RETURNING *'),
     finishRun: db.prepare('UPDATE runs SET status = ?, summary = ?, finished_at = ? WHERE id = ? RETURNING *'),
@@ -115,6 +121,7 @@ export function openDb(dir: string) {
     events: ({ sessionId = null, runId = null, limit = 200 }: { sessionId?: string | null; runId?: number | null; limit?: number } = {}) =>
       q.events.all(sessionId, runId, limit) as unknown as EventRow[],
     entities: (sessionId: string) => q.entities.all(sessionId),
+    recentEntities: (limit = 500) => q.recentEntities.all(limit),
     sessions: () => q.sessions.all(),
     session: (id: string) => q.session.get(id),
     startRun: (sessionId: string | null, flow: string, scenario?: string) =>
@@ -123,6 +130,7 @@ export function openDb(dir: string) {
       q.finishRun.get(status, summary ?? null, now(), id) as unknown as RunRow | undefined,
     run: (id: number) => q.run.get(id) as unknown as RunRow | undefined,
     runs: (sessionId: string) => q.runs.all(sessionId) as unknown as RunRow[],
+    recentRuns: (limit = 200) => q.recentRuns.all(limit) as unknown as (RunRow & { session_name: string | null; session_client: string | null })[],
     openRun: (sessionId: string | null | undefined) =>
       sessionId ? (q.openRun.get(sessionId) as unknown as RunRow | undefined) : undefined,
     close: () => db.close(),
