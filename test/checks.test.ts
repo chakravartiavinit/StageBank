@@ -277,8 +277,9 @@ test('ledger_check catches an entry id that is credited twice', async (t) => {
   assert.equal(noIds.ok, true, 'without ids the rule does not apply');
 });
 
-test('ledger_check rejects an amount that is not a decimal number', async (t) => {
+test('ledger_check rejects an amount that is not a decimal number and an empty rules list', async (t) => {
   const { call } = await setup(t);
+  assert.equal((await call('ledger_check', { entries: [], rules: [] })).isError, true);
   assert.match((await call('ledger_check', { entries: [{ account: 'a', amount: '1e3' }] })).data, /entries\[0\]\.amount is not a decimal number/);
 });
 

@@ -154,7 +154,7 @@ export default [
     title: 'Check ledger invariants',
     description:
       'Check the invariants of a double-entry ledger with exact decimal math (no floating point). Pass the ledger `entries` you read from the app: { id?, account, amount, currency? }, ' +
-      'where amount is signed (positive = credit to that account, negative = debit). Without `currency` an entry is in currency "default". Rules, all of which apply by default (or pick some with `rules`): ' +
+      'where amount is signed (positive adds to the account\'s balance, negative takes from it). Without `currency` an entry is in currency "default". Rules, all of which apply by default (or pick some with `rules`): ' +
       '"balanced" (the signed sum of all entries is zero in each currency), ' +
       '"no_negative" (no account ends below zero, except the accounts named in `allow_negative`, such as "external" or "funding"), ' +
       '"balances_match" (needs `balances`: { account, currency?, amount } as the app reports them; each must equal the sum of that account\'s entries), ' +
@@ -164,7 +164,7 @@ export default [
       entries: z.array(z.object({ id: z.union([z.string(), z.number()]).optional(), account: z.string().min(1), amount, currency: z.string().optional() })),
       balances: z.array(z.object({ account: z.string().min(1), currency: z.string().optional(), amount })).optional(),
       allow_negative: z.array(z.string()).optional().describe('Accounts that may go below zero, such as "external".'),
-      rules: z.array(z.enum(RULES)).optional().describe('Default: every rule that applies.'),
+      rules: z.array(z.enum(RULES)).min(1).optional().describe('Default: every rule that applies.'),
     },
     run({ entries, balances, allow_negative = [], rules }) {
       const run = new Set(rules ?? RULES.filter((r) => (r === 'balances_match' ? balances : r === 'unique_ids' ? entries.some((e) => e.id !== undefined) : true)));
