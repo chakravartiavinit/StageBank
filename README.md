@@ -15,7 +15,7 @@ Tell your agent *"Test my INR pay-in flow with Stagebank. Cover the happy path a
 
 Stagebank runs only on your machine and sends no telemetry.
 
-> **Status: phase 1, early.** Webhook packs, `race` and `assert` come next. See the [plan](docs/PLAN.md).
+> **Status: phase 2, early.** Checks, saved flows and CI runs work. Partner webhook packs come next. See the [plan](docs/PLAN.md).
 
 ## Quick start
 
