@@ -197,13 +197,16 @@ function block(title, value) {
   return el('div', { class: 'block' }, el('div', { class: 'bar' }, el('h3', {}, title), copy), jsonView(value));
 }
 
+// Links come from recorded data, so only http and https URLs become links; anything else (javascript:, data:) stays text.
+const webUrl = (u) => { try { return ['http:', 'https:'].includes(new URL(u).protocol) ? u : null; } catch { return null; } };
+
 // Every rule carries its source, so the reader can check it instead of trusting it.
 const sourcesList = (sources) => Array.isArray(sources) && sources.length > 0 && el('div', { class: 'block' }, el('h3', {}, 'Sources'),
   el('ul', { class: 'sources' }, ...sources.map((src) => el('li', {},
-    src.url ? el('a', { href: src.url, target: '_blank', rel: 'noreferrer' }, src.source ?? src.url) : src.source,
+    webUrl(src.url) ? el('a', { href: src.url, target: '_blank', rel: 'noreferrer' }, src.source ?? src.url) : src.source ?? src.url,
     el('small', {}, src.rule, src.checked ? ` · checked ${src.checked}` : '')))));
 const withoutSources = (obj) => (obj && typeof obj === 'object' && !Array.isArray(obj) && 'sources' in obj ? (({ sources, ...rest }) => rest)(obj) : obj);
-const explorer = (obj) => obj?.explorer_url && el('a', { href: obj.explorer_url, target: '_blank', rel: 'noreferrer' }, 'Open in block explorer');
+const explorer = (obj) => webUrl(obj?.explorer_url) && el('a', { href: obj.explorer_url, target: '_blank', rel: 'noreferrer' }, 'Open in block explorer');
 
 function showDetail(...nodes) {
   const d = $('detail');
